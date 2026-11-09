@@ -1,0 +1,40 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-repeat: no-repeat;
+}
+
+/* --- header --- */
+header{
+    height: 100px;
+    background-color: #45B035;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+header h1{
+    line-height: 100px;
+    color: white;
+}
+
+li{
+    list-style: none;
+}
+/* ---- header-end ---- */
+
+/* --- main-visual --- */
+
+/* ---- main-visual-end ---- */
+
+/* --- footer --- */
+footer{
+    height: 100px;
+    background-color: #45B035;
+}
+
+footer small{
+    color: white;
+}
+/* ---- footer-end ---- */
