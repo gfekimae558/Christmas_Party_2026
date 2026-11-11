@@ -8,18 +8,27 @@
 /* --- header --- */
 header{
     height: 80px;
+    width: 100%;
     background-color: #45B035;
     background-image: url("images/top-images/star-header.svg");
     background-size: auto 100%;
     background-repeat: repeat-x;
+    top: 0;
+    left: 0;
+    position: fixed;
+    z-index: 1000; 
+}
+.header-list{
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     position: relative;
-     overflow: hidden;
+    overflow: hidden;
 }
-header::before,
-header::after {
+.header-list::before,
+.header-list::after {
   content: "";
   position: absolute;
   width: 200px;         /* 帯の長さ(角で切られるので長めに) */
@@ -28,41 +37,141 @@ header::after {
   transform: rotate(-40deg);
   pointer-events: none; /* リンクのクリックを邪魔しない */
 }
-header::before {  /* 左上 */
+.header-list::before {  /* 左上 */
   top: -30px;
   left: -40px;
 }
-header::after {   /* 右下 */
+.header-list::after {   /* 右下 */
   bottom: -30px;
   right: -40px;
 }
+.header-left{
+    display: flex;
+    margin-left:40px;
+    align-items: center;
+}
 .header-logo{
     width:60px;
-    margin-left:40px;
+    
 }
 header h1{
     color: white;
+    margin-left: 20px;
+    font-family: Yu Gothic;
+}
+.header-nav{
+    margin-right: 40px;
 }
 .header-nav-list{
     display: flex;
     gap: 20px;
 }
-li{
+.header-nav-list li{
     list-style: none;
+}
+.header-nav-list a{
+    font-size: 1.2rem;
+    color: white;
+    text-decoration: none;
+    font-family: Yu Gothic;
+    font-weight: bold;
+}
+.header-nav-list a:hover{
+    color:#FABE00;
 }
 /* ---- header-end ---- */
 
 /* --- main-visual --- */
+.main-visual{
+    height: 100vh;
+    background-image: url("images/top-images/main-visual/main-background.jpg");
+    background-size: cover;
+}
+/* 1. 基準となる親要素（画像とテキストを内包するラッパー） */
+.hero-title-content{
+    position: relative; /* ここに relative を設定して絶対配置の基準にする */
+    width: 100%;
+    max-width: 800px; /* 必要に応じて調整 */
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
+}
 
+/* 2. 画像は普通に配置（これが全体の大きさを決めるベースになる） */
+.hero-title-content img {
+    width: 50%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+/* 3. テキストを絶対配置でリースの真ん中に重ねる */
+ .hero-title{
+    position: absolute; /* 親（.hero-visual）を基準に絶対配置 */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* 自身のサイズを考慮して完全に中央へ配置 */
+    text-align: center;
+    width: 100%;
+    z-index: 2; /* 画像より手前に表示させる */
+}
+
+/* テキスト自体の装飾（お好みで） */
+.hero-title .date {
+    font-size: 2rem;
+    color: #FABE00;
+    font-family: "Mochiy Pop One", sans-serif;
+    -webkit-text-stroke: 1.5px white;
+    text-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
+}
+
+.hero-title .hero-main-title {
+    font-size: 4rem;
+    color: #FABE00;
+    font-family: "Mochiy Pop One", sans-serif;
+    -webkit-text-stroke: 0.3px white;
+    text-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
+}
 /* ---- main-visual-end ---- */
 
 /* --- footer --- */
 footer{
     height: 60px;
     background-color: #45B035;
+    background-image: url("images/top-images/star-footer.svg");
+    background-size: auto 100%;
+    background-repeat: repeat-x;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
 }
 
 footer small{
     color: white;
+}
+.footer-title-space{
+    padding-left:40px;
+}
+footer::before,
+footer::after {
+  content: "";
+  position: absolute;
+  width: 200px;         /* 帯の長さ(角で切られるので長めに) */
+  height: 30px;         /* 帯の太さ */
+  background: #e02020;
+  transform: rotate(40deg);
+  pointer-events: none; /* リンクのクリックを邪魔しない */
+}
+footer::before {  /* 左上 */
+  top: 60px;
+  left: -40px;
+}
+footer::after {   /* 右下 */
+  bottom: 60px;
+  right: -40px;
 }
 /* ---- footer-end ---- */
