@@ -1,0 +1,35 @@
+<svg width="1215" height="97" viewBox="0 0 1215 97" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<rect x="78" y="12" width="88" height="44" fill="url(#pattern0_189_6)"/>
+<rect width="88" height="44" transform="matrix(-1 0 0 1 254 40)" fill="url(#pattern1_189_6)"/>
+<rect x="1039" y="31" width="88" height="44" fill="url(#pattern2_189_6)"/>
+<rect width="88" height="44" transform="matrix(-1 0 0 1 995 53)" fill="url(#pattern3_189_6)"/>
+<rect x="1163" y="12" width="52" height="81" fill="url(#pattern4_189_6)"/>
+<rect x="276" width="59" height="92" fill="url(#pattern5_189_6)"/>
+<rect y="13" width="41" height="64" fill="url(#pattern6_189_6)"/>
+<defs>
+<pattern id="pattern0_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image0_189_6" transform="scale(0.0192308 0.0384615)"/>
+</pattern>
+<pattern id="pattern1_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image0_189_6" transform="scale(0.0192308 0.0384615)"/>
+</pattern>
+<pattern id="pattern2_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image0_189_6" transform="scale(0.0192308 0.0384615)"/>
+</pattern>
+<pattern id="pattern3_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image0_189_6" transform="scale(0.0192308 0.0384615)"/>
+</pattern>
+<pattern id="pattern4_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image1_189_6" transform="matrix(0.0264016 0 0 0.0169492 -0.00162973 0)"/>
+</pattern>
+<pattern id="pattern5_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image2_189_6" transform="matrix(0.0264292 0 0 0.0169492 -0.00215455 0)"/>
+</pattern>
+<pattern id="pattern6_189_6" patternContentUnits="objectBoundingBox" width="1" height="1">
+<use xlink:href="#image1_189_6" transform="matrix(0.0264572 0 0 0.0169492 -0.00268706 0)"/>
+</pattern>
+<image id="image0_189_6" width="52" height="26" preserveAspectRatio="none" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAaCAYAAAD43n+tAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAAAvBJREFUeAHtl89LVFEUx7/nqSE01RSas5hFkEFCC6GC3CW0cJGLqMxqkSLRDwuK/gFd1a6FVIKCgZamhYsCDQpatCgKauFCqIWQixGNpjIKmfH0fXfG+eFTmdfzzQzhBy7v3nve3Hu/7557zh1gA//QO6iGRywUEyXog0eKSxAQ1g6UwgPFJUgRRBXC8EBxCRIK8khBBGk3TrE0ZPUtuZqgYtm7DSxjyJHC7NBvPKd7dXGhJ1J9S66mCCx1Je39iOMqcsQhSB9uqYDPyHVEuROnWe3Xe2he6R32X7HtFNgq7fiMHHHuUInVpoPBXfAZuYj3WOSXFwxy8S2ZNr2La+zvophOuYRncMFKLneYvceRB+QyevnoZumhgIT7Cdo5/23W7lPMLbhEMhs6XBmALsyyexo7ozVSjxh8xgSDKh56wZGM7nFE0Cgd7ufPTmIaO0cx5axVY2ZbC/C9F+sE3Wqf+fowh98+p6GkKZBsZ1JL6ycGhT+sR1imWabogm8xg/G1hKZ2SAd2hFG2+CFj8Cji8To583MS6yGoD+VYwAFWd/PshOlW9IaUqEMse9MvMwiIETHHMs/6PH/zlc8vjJBPTFBZS5AObeWA1ghby7K0RqB6TJp/vIFPaA/njOMdEjtli4xxHXN81vEMTcEllg5tpyvIqFOMjYRsoTocrIUP8HYdoJinyebJxJTJnCMYM3aXWNL8bQKyaQ/rj50z4hWsshppin6EH5QyutlnSVDPuSaTc06aNngNsjDq9rJqwrY0zc4zqjHRaaZrTVFMo7H5gMk1yhTBxcsFpM/pIqZN2xYlDCQh3HQxbDoPmRAdo9emB+70TYwd8Sy08f/PwSwxiRWZCGb6aWf16Gq3iZXISqxy1rjWa9jRJRQdgH9UmJ05byLZ8hWlPqKxx81O7ce/oiPBG/oo2IM8Y4d15h2FR5xXH8VLiL5AnpFWJlFdPb/kijOCVEYnMLs5gkIgmIBHHIIS97dfhREEPMAG/zl/AUw14WXi4jXcAAAAAElFTkSuQmCC"/>
+<image id="image1_189_6" width="38" height="59" preserveAspectRatio="none" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAA7CAYAAAAXdfjrAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAAA2ZJREFUeAHtWE1IVFEU/u7MlIGmY3+4cOGihYsWLQyEDBQMC4yM0IZykViUFURgtCmYqCCQkEAzSZBoynFAEgoiWrhpEbhxEdTCxSwMRqiwPxlR5/TdN6OO4/y8onc1mA/uz3v3vDkf59w599wDbET4az3II4+/hAx6vfJs645cci6YRqE0wOM6mkvMPDFBLUT5comtAzHVyL5eQsW7s4kZJSbD3iYolMcfXF3ZZI0Rk1BhGYfupFdNEiw5k0lewQAkWFwN5XrCaar7Frh6Hbu+3VN1er4Cxy1m7aX0pDT00ePHdMnp1AUzFhsjgWlvN7VdWr2AKcQWD6qTPz5iPYgt8xj2asu1Jh4XqH2fapmZSCdrNlyo+aukF43PEchESsMoMdXyK8I+kHi8n03WfIBdjI2wn8xmLQ3zxDwFb9m/xEaEBEv3II88/hdIaGeRDHkrYAj2w8XCXA3c6hQMwT4xt6sBiLXCEGwR025k72NaXJktufuXyEnMSllkfpBnXJn1QqluCZXWwGFkTXusdFg2veJ0b8pKFCJtyvc9CIeQ1WJWNqBizVCSmsjdcJKUpduOkAS2lWNT7AOn3GsYUCdmzsJh2Nr8qvXrFK3WA511elw3YQD261CLGIEb1eo4SW40yHDpRRjCnyWKyvMYeeQRhzzEITtyZqs9vVYcbLcja/aW5IIuceYsc8ZFTSIGL2zGTkeJSR98Kdo0sfJVMr0o4767C5PE+Ov7qfRWpmXpRyVPk3FacnTtp05iM1hEQSPJxSuJYllshZRgjNM76gLepX7qeBmK7qyglnFOAxwnSMbP8XCC1Kg6j45035kp3PWxhA68obZJjhVsM2wTiOCI8q8ucTpGTAaxBbPc4C42N7bTMkUJF+qLTFVCLErNndxbmuAnykbo9rBqQ9Q5Yg9QT0LtJKP/fbrpoJordoUtssBTuva2I8TSwbLiHF0JxC8xYrnvmOrIXI4yE2Dn8Ai6aq2seBXm2MM2xH9rFdaLGJV3cqgnkTqO1qWG7rrCYYDthQ6wME2MSrXrLmtS6hyWblrRJHJB7sfn4l97TDlrMTeucT8dWCYVwxf2kaVli5zgNW3WZZZYAZq5wcNJb36minBdB9x+mCSWHJeSEF4jt+LmZZjOx7QbP9sTNYlZElN4jzwcwG9eEu6j/9Y6jwAAAABJRU5ErkJggg=="/>
+<image id="image2_189_6" width="38" height="59" preserveAspectRatio="none" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAA7CAYAAAAXdfjrAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAAAnBJREFUeAHtmT9oU1EUxr+TJ1qL2ggpFnSI4Ojg4NChoIKCoFAHLTUIEkRUXCxayOAgONjFoYj/BolD0dilg4MKujk4OjjETWcFo5ZiMXnH772kJU1eXl4l96bD/cHN/fcefJx77rnvngAN9DHuYAORamrfhcPhcDgca9D54W2wRCrpg1raMQqpjsMSiYVB5BB8PQ1LJBcGOUq7Hddn2zOwQCJhdd/SMYobgOedhwUSWuzvhVBUnYIW02kYpquwcOlUC01DGQziHgwTKyxcQs9boLVGWqbOaSl9DQaRThP6fOggUlJkc3/Ht6GPIJunZeLbImwI0/n0AS7fqwhLRTGHpcpFyeMPekhnixUxgMGdt9m60eGRRdT8M5L79RoGkG4PaGmowODaeoOqcuyITPx4D0N03ZUy+XOG8lqtMmNSVECyOFbzp5p6FSyZv+olEia532VWb+sdzEm+UoFh1nGIaymsq/ICFkgurCbv+FuRnFnf+i8Y34wfRSus47MnwJ+Fw+FwOBwOh8MRXHr1FjahD8R/wS5jHMPIog/ECxOmCVLYgz7QJkwf4jBLNuz42Ls6/gCnWEZhibbcRZhMWcYCZ6YobJL1Bw4HafQTchl5WCI6DXUf++DhJWc/QilUMUKRx+Qqep4HSySM/4uPUcTu0LcUQer8JGtmdnCT7S8U95X9TzYErg0FNQryWHw6vDTm6nWWgrZyLtN4x/htPHopA+eX0M/K4VIGCeEtXMoeZw3jaN+VQUAVZqUFZ2m5zxQ2y/KEkqylByKFYRf9TDAtl1BeGZIreMqxNzbDRSzcDNdXY5pl4s/BKoLU03f0gX+mqqLrtnPy0gAAAABJRU5ErkJggg=="/>
+</defs>
+</svg>
