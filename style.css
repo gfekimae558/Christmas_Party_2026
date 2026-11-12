@@ -83,15 +83,22 @@ header h1{
 
 /* --- main-visual --- */
 .main-visual{
-    height: 100vh;
+    height: calc(100vh - 80px);
     background-image: url("images/top-images/main-visual/main-background.jpg");
     background-size: cover;
+    margin-top: 80px;
 }
-/* 1. 基準となる親要素（画像とテキストを内包するラッパー） */
-.hero-title-content{
-    position: relative; /* ここに relative を設定して絶対配置の基準にする */
+.hero-fixed-content{
     width: 100%;
-    max-width: 800px; /* 必要に応じて調整 */
+    height: 100%;
+    position: relative;
+}
+
+.hero-title-content{
+    top: 0;
+    left: 0;
+    position: absolute;
+    width: 100%;
     height: 100%;
     display: flex;
     justify-content: center;
@@ -99,15 +106,14 @@ header h1{
     margin: 0 auto;
 }
 
-/* 2. 画像は普通に配置（これが全体の大きさを決めるベースになる） */
 .hero-title-content img {
-    width: 50%;
+    max-width: 400px; /* 必要に応じて調整 */
+    width: 80%;
     height: auto;
     display: block;
     margin: 0 auto;
 }
 
-/* 3. テキストを絶対配置でリースの真ん中に重ねる */
  .hero-title{
     position: absolute; /* 親（.hero-visual）を基準に絶対配置 */
     top: 50%;
@@ -116,9 +122,12 @@ header h1{
     text-align: center;
     width: 100%;
     z-index: 2; /* 画像より手前に表示させる */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 
-/* テキスト自体の装飾（お好みで） */
 .hero-title .date {
     font-size: 2rem;
     color: #FABE00;
@@ -134,6 +143,83 @@ header h1{
     -webkit-text-stroke: 0.3px white;
     text-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
 }
+
+.hero-corners{
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+.hero-corners img{
+    width: 21%;
+    position: absolute;
+}
+.craker-right{
+    max-width: 150px;
+    bottom:10px;
+    right: 10px;
+    transform: scaleX(-1);
+    z-index: 3; 
+}
+.craker-left{
+    max-width: 150px;
+    bottom:10px;
+    left: 10px;
+    z-index: 3; 
+}
+
+.holly-right{
+    max-width: 150px;
+    top:10px;
+    right: 10px;
+}
+.holly-left{
+    max-width: 150px;
+    top:10px;
+    left: 10px;
+}
+
+/*アニメーション*/
+
+burst-layer {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;            /* クラッカーより手前に出したくなければ下げる */
+}
+
+.burst-item {
+    position: absolute;
+    left: calc(var(--x) * 1%);      /* 最終位置の中心 */
+    top:  calc(var(--y) * 1%);
+    width: calc(var(--w) * 1%);     /* レイヤー幅に対する% */
+    translate: -50% -50%;           /* 中心合わせ */
+    rotate: calc(var(--r, 0) * 1deg); 
+}
+.burst-item img { width: 100%; height: auto; display: block; }
+
+/* 着地後のふわふわ */
+.burst-item.floating .bob {
+    animation: bob var(--dur) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes bob {
+    from { transform: translateY(calc(var(--amp) * -1)) rotate(-3deg); }
+    to   { transform: translateY(var(--amp))            rotate(3deg);  }
+}
+
+/* 発火エフェクト */
+.burst-flash {
+    position: absolute; width: 10%; aspect-ratio: 1; border-radius: 50%;
+    translate: -50% -50%;
+    background: radial-gradient(circle, #fff, #ffe680 35%, rgba(255,200,0,0) 70%);
+}
+.burst-confetti { position: absolute; width: 8px; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .burst-item.floating .bob { animation: none; }
+}
+
 /* ---- main-visual-end ---- */
 
 /* --- footer --- */
