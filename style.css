@@ -222,8 +222,90 @@ burst-layer {
 
 /* ---- main-visual-end ---- */
 
+/* --- game --- */
+body{
+    background-color: blue;
+}
+.game-section{
+    background-color: white;
+    border-radius: 10px;
+    width: 80%;
+    margin: clamp(20px, 3vw, 40px) auto 0;  /* 上の余白を可変に */
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.game-wrapper{
+    width: 100%;
+}
+.game-top{
+    width: 60%;               /* 右上の装飾と重ならないよう少し狭める */
+    display: flex;
+    gap: clamp(12px, 3vw, 40px);
+    align-items: center;
+    margin-top: clamp(10px, 1.5vw, 20px);
+    margin-left: 4%;          /* 40px固定 → % */
+}
+.section-title-game{
+    color: white;
+    background-color: #FF5959;
+    border-radius: 10px;
+    text-align: center;
+    font-size: clamp(1rem, 2.5vw, 2rem);
+    padding: 0.3em 1.5em;     /* em指定で文字サイズに連動 */
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.game-description{
+    font-size: clamp(0.7rem, 1.3vw, 1rem);
+    flex: 1;
+    min-width: 0;
+}
+.game-bottom{
+    display: flex;
+    width: 60%;
+    margin-left: 4%;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+.game-house-img{
+    width: 60%;
+    height: auto;
+}
+.game-play-btn{
+    color: white;
+    width: 30%;
+    background-image: url("images/section-images/game-section-images/ゲームボタン.svg");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: none;
+    background-color: transparent;
+    aspect-ratio: 255 / 103;
+    font-size: clamp(0.6rem, 1.2vw, 1.2rem);
+    padding: 0.4em 1em 0 0;   /* px → em */
+    white-space: nowrap;
+}
+.game-play-btn:hover{
+    color: #FABE00;
+}
+.game-decorate-top{
+    width: 40%;
+    position: absolute;
+    right: -5%;
+    top: -40%;                /* -80px → セクション高さに対する% */
+}
+.game-decorate-bottom{
+    width: 25%;
+    position: absolute;
+    right: 5%;
+    bottom: -8%;              /* -30px → % */
+}
+/* ---- game-end ---- */
+
 /* --- footer --- */
 footer{
+    margin-top: 40px;
     height: 60px;
     background-color: #45B035;
     background-image: url("images/top-images/star-footer.svg");
