@@ -221,19 +221,138 @@ burst-layer {
 }
 
 /* ---- main-visual-end ---- */
-
-/* --- game --- */
 body{
-    background-color: blue;
+    background-color: #FFE5C7;
 }
-.game-section{
+.section-title{
+    color: white;
+    border-radius: 10px;
+    text-align: center;
+    font-size: clamp(1rem, 2.5vw, 2rem);
+    padding: 0.3em 1.5em;     /* em指定で文字サイズに連動 */
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.white-section{
     background-color: white;
     border-radius: 10px;
-    width: 80%;
+    
     margin: clamp(20px, 3vw, 40px) auto 0;  /* 上の余白を可変に */
+}
+/* --- catchcopy --- */
+.catchcopy-section{
+    width: 80%;
+    margin: 0 auto;
+    margin-top: 40px;
+    aspect-ratio: 16 / 3;        /* ★背景SVGの縦横比に合わせる */
+    background: url("images/section-images/背景緑帯.svg")
+                center / 100% 100% no-repeat;
+    position: relative;
+    container-type: inline-size; /* 文字サイズをセクション幅基準にするため */
+}
+.catchcopy-content{
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.catchcopy{
+    display: grid;
+    width: 80%;                  /* ★リボンの幅 */
+    margin-top: -4cqw; 
+}
+.ribbon-banner{
+    width: 100%;
+    height: auto;
+    display: block;
+}
+.ribbon-banner,
+.catchcopy h2{
+    grid-area: 1 / 1;            /* 同じマスに重ねる */
+}
+.catchcopy-content h2{
+    color: white;
+    place-self: center;          /* リボンの中央に文字 */
+    margin: 0;
+    padding-bottom: 6.5cqw;
+    white-space: nowrap;
+    font-size: 3cqw;
+}
+.catchcopy-content p{
+    color: white;
+}
+.sub-banner{
+    margin-top: -5cqw;
+    color: #fff;
+    font-size: 2.3cqw;
+    text-align: center;
+    white-space: nowrap;
+    
+}
+.catchcopy-deco-left{
+    position: absolute;
+    left: 2%;
+    top: 5%;
+    width: 15%;
+}
+.catchcopy-deco-right{
+    position: absolute;
+    right: 1%;
+    bottom: 3%;
+    width: 20%;
+}
+/* ---- catchcopy-end ---- */
+
+/* --- date/location --- */
+.info-section{
+    width: 40%;
+    position: relative;          /* 飾りの基準 */
+    container-type: inline-size; /* cqw の基準 */
+}
+.info-card{
+    background:
+        url("images/section-images/") top center / 100% auto no-repeat;
+}
+.info-section .section-title{
+    background-color: #FABE00;
+}
+.info-list{
+    display: flex;
+    flex-direction: column;
+    gap: 3cqw;               /* 項目と項目の間だけ余白 */
+    margin: 6cqw 0 0;
+    padding-left: 9cqw;
+    padding-right: 20cqw;
+    font-size: 4cqw;
+    line-height: 1.8;
+    list-style: disc;
+}
+.info-list li::marker{
+    color: #2e8b3a;
+}
+.info-deco{
+    position: absolute;
+    transform: scaleX(-1);
+    width: 40%;
+    bottom:0;
+    right: 0;
+}
+/* ---- date/location-end ---- */
+
+/* --- time table --- */
+.time-table-section .section-title{
+    background-color: #2EB6AA;
+}
+/* ---- time table-end ---- */
+
+/* --- game --- */
+
+.game-section{
     display: flex;
     flex-direction: column;
     position: relative;
+    width: 80%;
 }
 .game-wrapper{
     width: 100%;
@@ -246,15 +365,9 @@ body{
     margin-top: clamp(10px, 1.5vw, 20px);
     margin-left: 4%;          /* 40px固定 → % */
 }
-.section-title-game{
-    color: white;
+
+.game-section .section-title{
     background-color: #FF5959;
-    border-radius: 10px;
-    text-align: center;
-    font-size: clamp(1rem, 2.5vw, 2rem);
-    padding: 0.3em 1.5em;     /* em指定で文字サイズに連動 */
-    white-space: nowrap;
-    flex-shrink: 0;
 }
 .game-description{
     font-size: clamp(0.7rem, 1.3vw, 1rem);
@@ -343,3 +456,77 @@ footer::after {   /* 右下 */
   right: -40px;
 }
 /* ---- footer-end ---- */
+
+/* ---- game画面 ---- */
+
+.hidden {
+  display: none !important;
+}
+
+/* 画面全体を覆う暗い背景 */
+#game-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+/* 通常時のモーダル枠 */
+#game-container {
+  background: #1a2639;
+  border: 3px solid #f1c40f;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  width: 90vw;
+  max-width: 824px;
+}
+
+/* 最大化（フルスクリーン）時のレイアウト */
+#game-container:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+#game-header {
+  width: 100%;
+  max-width: 800px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+#canvas-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 4:3の比率を保ったまま拡大縮小 */
+#game-canvas {
+  background: #0b132b;
+  width: 100%;
+  height: auto;
+  max-height: 85vh;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  display: block;
+  touch-action: none; /* スマホでのドラッグ時に画面スクロールを防止 */
+}
+
+/* ---- game画面-end ---- */

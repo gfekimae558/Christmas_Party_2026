@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
     <script src="main-visual.js" defer></script>
+    <script src="game.js" defer></script>
 </head>
 <body>
     <header>
@@ -48,11 +49,66 @@
             </div>
         </section>
 
-        <section class="game-section">
+        <section class="catchcopy-section">
+            <!-- メインコンテンツ（中央揃え） -->
+            <div class="catchcopy-content">
+                <!-- 赤いリボン部分 -->
+                <div class="catchcopy">
+                    <img src="images/section-images/赤リボン.svg" alt="" class="ribbon-banner">
+                    <h2>「コラボＤＥクリスマス」</h2>
+                </div>
+                <!-- 緑の帯部分 -->
+                <p class="sub-banner">今年のクリスマス会はＤＣ・IT合同開催！！</p>
+            </div>
+            <img src="images/section-images/クッキー白縁.svg" alt="" class="catchcopy-deco-left">
+            <img src="images/section-images/プレゼント白縁.svg" alt="" class="catchcopy-deco-right">
+        </section>
+
+        <div class="">
+
+        </div>
+        <section class="info-section white-section">
+            <div class="info-card">
+                <h2 class="section-title">日時・場所</h2>
+                <ul class="info-list">
+                    <li>2026年12月25日 10時30分～15時</li>
+                    <li>
+                        <span class="unit">ディーキャリア岐阜駅前オフィス</span>
+                        <span class="unit">ディーキャリアITエキスパート岐阜オフィス</span>
+                    </li>
+                </ul>
+            </div>
+            <img src="images/section-images/クッキー白縁.svg" alt="" class="info-deco">
+        </section>
+
+        <section class="time-table-section white-section">
+            <h2 class="section-title">タイムテーブル</h2>
+            <dl class="timetable">
+                <dt>00:00〜</dt>
+                <dd>開会式</dd>
+
+                <dt>00:00〜</dt>
+                <dd>〇〇〇〇企画</dd>
+
+                <dt>00:00〜</dt>
+                <dd>〇〇〇〇企画</dd>
+
+                <dt>00:00〜</dt>
+                <dd>昼食</dd>
+
+                <dt>00:00〜</dt>
+                <dd>ビンゴ大会</dd>
+
+                <dt>00:00〜</dt>
+                <dd>閉会式</dd>
+            </dl>
+        </section>
+
+        <section class="game-section white-section">
             <div class="game-wrapper">
                 <!-- 上段-->
                 <div class="game-top">
-                    <h2 class="section-title-game">ゲーム</h2>
+                    <h2 class="section-title">ゲーム</h2>
                     <p class="game-description">
                         ゲーム紹介文
                     </p>
@@ -63,7 +119,7 @@
                     <img src="images/section-images/game-section-images/家.svg" alt="" class="game-house-img">
                 
                     <!--  GAME PLAY ボタン -->
-                    <button class="game-play-btn">GAME PLAY</button>
+                    <button class="game-play-btn" id="open-game-btn">GAME PLAY</button>
                 </div>
             </div>
             <img src="images/section-images/game-section-images/クリスマスリボン.svg" alt="" class="game-decorate-top">
@@ -73,6 +129,23 @@
     <footer>
         <p><small>ディーキャリア岐阜駅前オフィス<span class="footer-title-space">ディーキャリアITエキスパート岐阜オフィス</small></p>
     </footer>
-    
+    <!-- ゲーム用オーバーレイ（モーダル） -->
+    <div id="game-overlay" class="hidden">
+        <div id="game-container">
+            <!-- 上部コントロールバー -->
+            <div id="game-header">
+                <span class="game-title">プレゼント・フォール・デリバリー</span>
+                <div class="header-buttons">
+                    <button id="fullscreen-btn">最大化</button>
+                    <button id="close-game-btn">閉じる</button>
+                </div>
+            </div>
+          
+            <!-- 固定解像度ベース（例：800x600）のCanvas -->
+            <div id="canvas-wrapper">
+                <canvas id="game-canvas" width="800" height="600"></canvas>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
