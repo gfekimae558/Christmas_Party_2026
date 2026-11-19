@@ -1,9 +1,9 @@
-<svg width="502" height="318" viewBox="0 0 502 318" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<mask id="mask0_85_3" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="24" y="5" width="525" height="283">
-<path d="M515.524 156.926C449.187 128.196 265.49 59.632 61.3969 15.2085L64.2944 5.92356L24.7608 70.4692L24.2556 134.226L111.971 151.41L377.261 267.544L548.427 287.613L515.524 156.926Z" fill="#D9D9D9"/>
+<svg width="548" height="285" viewBox="0 0 548 285" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<mask id="mask0_85_3" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="24" y="-28" width="525" height="283">
+<path d="M515.524 123.926C449.187 95.1965 265.49 26.632 61.3969 -17.7915L64.2944 -27.0764L24.7608 37.4692L24.2556 101.226L111.971 118.41L377.261 234.544L548.427 254.613L515.524 123.926Z" fill="#D9D9D9"/>
 </mask>
 <g mask="url(#mask0_85_3)">
-<rect x="231.276" y="-537.305" width="1954.96" height="1466.22" transform="rotate(17.3313 231.276 -537.305)" fill="url(#pattern0_85_3)"/>
+<rect x="231.276" y="-570.305" width="1954.96" height="1466.22" transform="rotate(17.3313 231.276 -570.305)" fill="url(#pattern0_85_3)"/>
 </g>
 <defs>
 <pattern id="pattern0_85_3" patternContentUnits="objectBoundingBox" width="1" height="1">
