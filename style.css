@@ -6,8 +6,11 @@
 }
 
 /* --- header --- */
+:root{
+    --header-h: 80px;                      /* ★ヘッダーの高さ。ここだけで管理 */
+}
 header{
-    height: 80px;
+    height: var(--header-h);
     width: 100%;
     background-color: #45B035;
     background-image: url("images/top-images/star-header.svg");
@@ -221,8 +224,43 @@ burst-layer {
 @media (prefers-reduced-motion: reduce) {
     .burst-item.floating .bob { animation: none; }
 }
-
 /* ---- main-visual-end ---- */
+/* --- sound --- */
+
+.bgm-button{
+    position: fixed;
+    top: calc(var(--header-h) + 8px);        /* 距離を少し詰める */
+    right: clamp(12px, 3vw, 40px);
+    z-index: 900;
+    padding: 0.2em 0.7em;                    /* ★小さく */
+    font-family: Yu Gothic;
+    font-size: clamp(0.7rem, 1.1vw, 0.9rem); /* ★ナビより小さく */
+    font-weight: normal;                     /* ★太字をやめる */
+    color: #45B035;
+    background: rgba(255, 255, 255, .7);     /* ★半透明 */
+    border: 1px solid rgba(69, 176, 53, .5); /* ★細く、薄く */
+    border-radius: 999px;
+    box-shadow: none;                        /* ★影をなくす */
+    opacity: .75;                            /* ★全体を少し透かす */
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity .2s;
+}
+.bgm-button:hover,
+.bgm-button:focus-visible{
+    opacity: 1;                              /* 触ったときだけはっきり */
+}
+.bgm-button[aria-pressed="true"]{            /* 再生中 */
+    color: white;
+    background: rgba(69, 176, 53, .85);      /* 黄色をやめ、サイトの緑に */
+    border-color: transparent;
+    opacity: .85;
+}
+.bgm-button:focus-visible{
+    outline: 2px solid #45B035;              /* キーボード操作用の枠は残す */
+}
+/* ---- sound-end ---- */
+
 body{
     background-color: #FFE5C7;
 }
@@ -355,10 +393,10 @@ body{
 /* 飾り:absolute をやめ、カードの下に右寄せで置く */
 .info-deco{
     position: absolute;
-    right: -3cqw;                  /* ★カードの外にはみ出す量 */
+    right: 0;                  /* ★カードの外にはみ出す量 */
     bottom: 0;                 /* ★カードの下にはみ出す量 */
     width: 32%;
-    transform: scaleX(-1);
+    /*transform: scaleX(-1);*/
 
 }
 /* ---- date/location-end ---- */
@@ -558,15 +596,52 @@ footer::after {   /* 右下 */
   max-width: 824px;
 }
 
-/* 最大化（フルスクリーン）時のレイアウト */
 #game-container:fullscreen {
+  position: relative;
   width: 100vw;
   height: 100vh;
   max-width: none;
+  padding: 0;
   border: none;
   border-radius: 0;
+  background: #0b132b;
+  display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* ヘッダーは邪魔にならないよう上部に重ねる */
+#game-container:fullscreen #game-header {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  max-width: none;
+  margin-bottom: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#game-container:fullscreen #game-header button {
+  pointer-events: auto;
+}
+
+/* ラッパーを画面いっぱいに広げる */
+#game-container:fullscreen #canvas-wrapper {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 4:3を保ったまま、縦・横どちらが限界になるか計算して最大化 */
+#game-container:fullscreen #game-canvas {
+  width: min(100vw, 133.333vh);
+  height: min(75vw, 100vh);
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 4 / 3;
 }
 
 #game-header {

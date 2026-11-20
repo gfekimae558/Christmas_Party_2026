@@ -27,7 +27,8 @@
     { file: 'christmas-ornament-red.png',  x: 62.5, y: 84,   w: 4.5, r: 0   },
     { file: 'christmas-wreath-small.png',  x: 74,   y: 82.5, w: 9.5, r: 0   },
     { file: 'chicken.png',                 x: 90,   y: 50,   w: 11,  r: 0   },
-    { file: 'santa.png',                   x: 85,   y: 30,   w: 14,  r: 0   }
+    { file: 'santa.png',                   x: 85,   y: 30,   w: 14,  r: 0   },
+    { file: 'tololo-tololo.png',           x: 5,    y: 50,   w: 6,  r: 0   }
 ];
 
   const rand = (a, b) => a + Math.random() * (b - a);
