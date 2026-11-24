@@ -1,54 +1,85 @@
 // ==========================================
-// 1. 定数・難易度設定・ユーティリティ
+// 1. 定数・難易度設定・ユーティリティ・背景・スコア保存
 // ==========================================
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 600;
+const GROUND_Y = 570; // 雪の地面ライン
 const MAX_DT = 0.05;
+const SCORE_STORAGE_KEY = 'santa_delivery_high_scores_v1';
 
 const DIFFICULTY_CONFIG = {
-  // 1個固定・進行とともに間隔を短縮して頻度を上げる
+  // 1個固定・往復4〜6個ペースを基準にしつつ、最高難度までの伸びしろを確保
   spawnCount: 1,
-  baseSpawnInterval: 1.65,
-  minSpawnInterval: 0.6,
-  spawnIntervalStep: 0.1,
+  baseSpawnInterval: 1.5,
+  minSpawnInterval: 0.72,
+  spawnIntervalStep: 0.055,
 
-  // 落下スピードは控えめにして操作時間を確保
-  baseFallSpeed: 75,
-  maxFallSpeed: 120,
-  fallSpeedStep: 5,
+  // 落下スピードも段階的に上げていく
+  baseFallSpeed: 72,
+  maxFallSpeed: 125,
+  fallSpeedStep: 4,
 
-  // 落下時間が延びる分、家の制限時間も余裕を持たせる
+  // 家の制限時間と要望増加ボーナス
   baseSleepGauge: 22,
   minSleepGauge: 16,
-  sleepGaugeStep: 0.5,
-  sleepGaugePerRequestBonus: 3.0, // 要望が1つ増えるごとの猶予ボーナス（秒）
+  sleepGaugeStep: 0.4,
+  sleepGaugePerRequestBonus: 3.0,
 
   baseTrashRate: 0.12,
   maxTrashRate: 0.22,
-  trashRateStep: 0.015,
+  trashRateStep: 0.01,
 
   baseTrashAimRate: 0.25,
-  maxTrashAimRate: 0.5,
-  trashAimRateStep: 0.03,
+  maxTrashAimRate: 0.45,
+  trashAimRateStep: 0.02,
 
-  // 特別アイテムは控えめに
+  // 特別アイテム出現率・クールタイム
   specialRate: 0.08,
 
   // 連続出現制限の設定
-  maxConsecutiveTrash: 1,    // ゴミの連続許容数（1 = 連続なし / 2 = 2連まで）
-  minItemsBetweenSpecial: 4, // スペシャルアイテムが出たあと、次に抽選解禁するまでの生成数
+  maxConsecutiveTrash: 1,
+  minItemsBetweenSpecial: 3,
 };
 
 const PRESENT_TYPES = [
   { kind: 'bear', label: 'クマ', color: '#e63946' },
-  { kind: 'book', label: 'ホン', color: '#2a9d8f' },
+  { kind: 'game', label: 'ゲーム', color: '#2a9d8f' },
   { kind: 'block', label: 'ツミキ', color: '#457b9d' },
-  { kind: 'doll', label: 'ニンギョウ', color: '#e76f51' },
+  { kind: 'train', label: 'デンシャ', color: '#e76f51' },
 ];
 
 const SPECIAL_TYPES = [
   { kind: 'clock', label: '時計', color: '#ffb703' },
-  { kind: 'star', label: '流星', color: '#8ecae6' },
+  { kind: 'ice', label: '氷', color: '#48cae4' },
+];
+
+const NIGHT_STARS = [
+  { x: 55, y: 68, r: 1.4, phase: 0.2 },
+  { x: 120, y: 112, r: 1.1, phase: 1.5 },
+  { x: 185, y: 62, r: 1.7, phase: 2.8 },
+  { x: 245, y: 145, r: 1.2, phase: 0.9 },
+  { x: 315, y: 78, r: 1.5, phase: 3.7 },
+  { x: 390, y: 125, r: 1.1, phase: 2.1 },
+  { x: 455, y: 64, r: 1.6, phase: 4.4 },
+  { x: 520, y: 150, r: 1.2, phase: 1.1 },
+  { x: 590, y: 84, r: 1.5, phase: 5.0 },
+  { x: 655, y: 132, r: 1.1, phase: 2.6 },
+  { x: 735, y: 72, r: 1.7, phase: 0.5 },
+  { x: 90, y: 210, r: 1.1, phase: 3.2 },
+  { x: 210, y: 235, r: 1.0, phase: 4.8 },
+  { x: 560, y: 225, r: 1.1, phase: 1.9 },
+  { x: 710, y: 195, r: 1.2, phase: 3.9 },
+];
+
+const CONIFER_TREES = [
+  { x: 32, y: GROUND_Y, h: 64, w: 34, color: '#101c30' },
+  { x: 74, y: GROUND_Y, h: 82, w: 42, color: '#15253f' },
+  { x: 285, y: GROUND_Y, h: 58, w: 32, color: '#101c30' },
+  { x: 315, y: GROUND_Y, h: 74, w: 38, color: '#15253f' },
+  { x: 495, y: GROUND_Y, h: 68, w: 36, color: '#101c30' },
+  { x: 528, y: GROUND_Y, h: 54, w: 30, color: '#15253f' },
+  { x: 725, y: GROUND_Y, h: 78, w: 40, color: '#101c30' },
+  { x: 768, y: GROUND_Y, h: 62, w: 34, color: '#15253f' },
 ];
 
 function getCanvasPos(clientX, clientY, canvas) {
@@ -71,72 +102,253 @@ function checkCircleCollision(x1, y1, r1, x2, y2, r2) {
   return dx * dx + dy * dy <= rSum * rSum;
 }
 
+function isPointInRect(pos, rect) {
+  return (
+    pos.x >= rect.x &&
+    pos.x <= rect.x + rect.width &&
+    pos.y >= rect.y &&
+    pos.y <= rect.y + rect.height
+  );
+}
+
+function drawUiButton(ctx, rect, label, bgColor, textColor, fontSize = 18, radius = 10) {
+  ctx.save();
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.width, rect.height, radius);
+  ctx.fill();
+
+  ctx.fillStyle = textColor;
+  ctx.font = `bold ${fontSize}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, rect.x + rect.width / 2, rect.y + rect.height / 2);
+  ctx.restore();
+}
+
+function drawWinterNightSky(ctx) {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  skyGrad.addColorStop(0, '#040814');    // 天頂：深い冬の夜空
+  skyGrad.addColorStop(0.45, '#0b132b'); // 中層：濃紺
+  skyGrad.addColorStop(0.82, '#1c2541'); // 下層：澄んだ夜空のブルー
+  skyGrad.addColorStop(1, '#3a506b');    // 地平線際：雪明かりの淡い青
+
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, GAME_WIDTH, GROUND_Y);
+}
+
+function drawConiferTree(ctx, cx, baseY, height = 68, width = 36, color = '#122036') {
+  ctx.save();
+  ctx.fillStyle = color;
+
+  const trunkW = Math.max(4, width * 0.14);
+  const trunkH = height * 0.16;
+  ctx.fillRect(cx - trunkW / 2, baseY - trunkH, trunkW, trunkH);
+
+  const tiers = 3;
+  const foliageTop = baseY - height;
+  const foliageBottom = baseY - trunkH * 0.6;
+  const totalFoliageH = foliageBottom - foliageTop;
+
+  for (let i = 0; i < tiers; i++) {
+    const t0 = i / tiers;
+    const t1 = (i + 1.25) / tiers;
+    const topY = foliageTop + totalFoliageH * t0 * 0.72;
+    const botY = foliageTop + totalFoliageH * Math.min(1, t1);
+    const halfW = (width * 0.5) * (0.45 + ((i + 1) / tiers) * 0.55);
+
+    ctx.beginPath();
+    ctx.moveTo(cx, topY);
+    ctx.lineTo(cx + halfW, botY);
+    ctx.lineTo(cx - halfW, botY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawWinterBackdropDetails(ctx) {
+  const now = performance.now() * 0.001;
+
+  // 1. 瞬く黄色い星
+  ctx.save();
+  for (const s of NIGHT_STARS) {
+    const twinkle = 0.5 + 0.5 * Math.sin(now * 2.0 + s.phase);
+    ctx.globalAlpha = 0.3 + twinkle * 0.55;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 2. 右上の三日月（destination-out で綺麗にくり抜き、高めに配置）
+  ctx.save();
+  const moonCanvas = document.createElement('canvas');
+  moonCanvas.width = 48;
+  moonCanvas.height = 48;
+  const mctx = moonCanvas.getContext('2d');
+
+  mctx.fillStyle = '#ffd166';
+  mctx.beginPath();
+  mctx.arc(22, 24, 15, 0, Math.PI * 2);
+  mctx.fill();
+
+  mctx.globalCompositeOperation = 'destination-out';
+  mctx.beginPath();
+  mctx.arc(29, 20, 13.5, 0, Math.PI * 2);
+  mctx.fill();
+
+  ctx.globalAlpha = 0.75;
+  ctx.drawImage(moonCanvas, 716, 64);
+  ctx.restore();
+
+  // 3. 遠くの雪山・丘のシルエット（雪面 GROUND_Y 際）
+  ctx.save();
+  ctx.fillStyle = '#162238';
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(0, 515);
+  ctx.quadraticCurveTo(130, 470, 265, 518);
+  ctx.quadraticCurveTo(410, 482, 560, 520);
+  ctx.quadraticCurveTo(690, 475, GAME_WIDTH, 512);
+  ctx.lineTo(GAME_WIDTH, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 4. 雪原の針葉樹シルエット
+  for (const tree of CONIFER_TREES) {
+    drawConiferTree(ctx, tree.x, tree.y, tree.h, tree.w, tree.color);
+  }
+}
+
+class ScoreStorage {
+  static load() {
+    try {
+      const raw = localStorage.getItem(SCORE_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((item) => typeof item?.score === 'number')
+        .sort((a, b) => b.score - a.score || b.maxCombo - a.maxCombo)
+        .slice(0, 5);
+    } catch {
+      return [];
+    }
+  }
+
+  static save(score, maxCombo) {
+    const scores = this.load();
+    const now = new Date();
+    const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    const entry = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      score,
+      maxCombo,
+      date: dateStr,
+    };
+
+    const next = [...scores, entry]
+      .sort((a, b) => b.score - a.score || b.maxCombo - a.maxCombo)
+      .slice(0, 5);
+
+    const rank = next.findIndex((item) => item.id === entry.id);
+
+    try {
+      localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.warn('スコア保存に失敗しました:', e);
+    }
+
+    return {
+      rank: rank === -1 ? null : rank + 1,
+      topScores: next,
+    };
+  }
+}
+
 // ==========================================
 // 2. 画像設定・ImageLoaderクラス
 // ==========================================
 const IMAGE_CONFIG = {
   santa_sleigh: {
-    src: '',
-    width: 110,
-    height: 56,
+    src: 'images/game-images/santa-sleigh.svg',
+    width: 210,
+    height: 108,
     flipX: false,
     flipY: false,
   },
   house: {
-    src: '',
+    src: 'images/game-images/house.svg',
     width: 140,
     height: 119,
     flipX: false,
     flipY: false,
+    // 画像適用時の煙突・当たり判定調整（未指定なら基準値）
+    chimneyOffsetX: 70,
+    chimneyOffsetY: -16,
+    assistRadiusScale: 1.0,
+    chimneyMouthRadiusScale: 1.0,
   },
   item_bear: {
-    src: '',
+    src: 'images/game-images/bear.svg',
     width: 56,
     height: 56,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
-  item_book: {
-    src: '',
-    width: 56,
+  item_game: {
+    src: 'images/game-images/game-device-white.svg',
+    width: 64,
     height: 56,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
   item_block: {
-    src: '',
+    src: 'images/game-images/building-blocks.svg',
     width: 56,
     height: 56,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
-  item_doll: {
-    src: '',
+  item_train: {
+    src: 'images/game-images/train.svg',
     width: 56,
     height: 56,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
   item_trash: {
-    src: '',
+    src: 'images/game-images/trash.svg',
     width: 52,
     height: 52,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
   item_clock: {
-    src: '',
+    src: 'images/game-images/clock.svg',
     width: 52,
     height: 52,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
-  item_star: {
-    src: '',
+  item_ice: {
+    src: 'images/game-images/ice-crystal.svg',
     width: 52,
     height: 52,
     flipX: false,
     flipY: false,
+    hitRadiusScale: 0.5,
   },
 };
 
@@ -148,6 +360,7 @@ class ImageLoader {
 
   async loadAll(config = this.config) {
     this.config = config;
+    this.images.clear();
     const entries = Object.entries(config).filter(([, cfg]) => Boolean(cfg?.src));
     if (entries.length === 0) return;
 
@@ -161,6 +374,7 @@ class ImageLoader {
               resolve();
             };
             img.onerror = () => {
+              console.warn('画像読み込み失敗:', key, cfg.src);
               resolve();
             };
             img.src = cfg.src;
@@ -173,13 +387,65 @@ class ImageLoader {
     return this.images.get(key) || null;
   }
 
+  hasLoaded(key) {
+    return this.images.has(key);
+  }
+
+  getItemHitRadius(key, fallbackRadius) {
+    if (!this.hasLoaded(key)) return null;
+    const img = this.get(key);
+    const cfg = this.config[key] || {};
+    const baseSize = Math.max(
+      cfg.width ?? img.naturalWidth ?? fallbackRadius * 2,
+      cfg.height ?? img.naturalHeight ?? fallbackRadius * 2
+    );
+    const scale = cfg.hitRadiusScale ?? 0.5;
+    return Math.max(12, baseSize * scale);
+  }
+
+  getHouseHitbox(house) {
+    const key = 'house';
+    if (!this.hasLoaded(key)) return null;
+    const cfg = this.config[key] || {};
+
+    const offsetX = cfg.chimneyOffsetX ?? house.baseChimneyOffsetX;
+    const offsetY = cfg.chimneyOffsetY ?? house.baseChimneyOffsetY;
+    const assistScale = cfg.assistRadiusScale ?? 1.0;
+    const mouthScale = cfg.chimneyMouthRadiusScale ?? 1.0;
+
+    return {
+      chimneyX: house.x + offsetX,
+      chimneyY: house.y + offsetY,
+      assistRadius: house.baseAssistRadius * assistScale,
+      chimneyMouthRadius: house.baseChimneyMouthRadius * mouthScale,
+    };
+  }
+
   draw(ctx, key, x, y, options = {}) {
     const img = this.get(key);
     const cfg = this.config[key];
     if (!img) return false;
 
-    const width = options.width ?? cfg?.width ?? img.naturalWidth;
-    const height = options.height ?? cfg?.height ?? img.naturalHeight;
+    const targetW = options.width ?? cfg?.width ?? img.naturalWidth;
+    const targetH = options.height ?? cfg?.height ?? img.naturalHeight;
+
+    const natW = img.naturalWidth || targetW;
+    const natH = img.naturalHeight || targetH;
+    const aspect = natW > 0 && natH > 0 ? natW / natH : 1;
+
+    let drawW = targetW;
+    let drawH = targetH;
+
+    if (options.preserveAspect !== false) {
+      if (targetW / targetH > aspect) {
+        drawW = targetH * aspect;
+        drawH = targetH;
+      } else {
+        drawW = targetW;
+        drawH = targetW / aspect;
+      }
+    }
+
     const baseFlipX = cfg?.flipX ? -1 : 1;
     const baseFlipY = cfg?.flipY ? -1 : 1;
     const extraFlipX = options.flipX ? -1 : 1;
@@ -188,7 +454,7 @@ class ImageLoader {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(baseFlipX * extraFlipX, baseFlipY * extraFlipY);
-    ctx.drawImage(img, -width / 2, -height / 2, width, height);
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
 
     return true;
@@ -196,7 +462,7 @@ class ImageLoader {
 }
 
 // ==========================================
-// 3. 演出エフェクト（パーティクル＆フローティング文字）
+// 3. 演出エフェクト（パーティクル・文字・雪粒）
 // ==========================================
 class EffectManager {
   constructor() {
@@ -276,6 +542,54 @@ class EffectManager {
   }
 }
 
+class SnowfallManager {
+  constructor(count = 45) {
+    this.flakes = Array.from({ length: count }, (_, i) => this.createFlake(i, true));
+  }
+
+  createFlake(seed = 0, randomY = false) {
+    return {
+      x: Math.random() * GAME_WIDTH,
+      y: randomY ? Math.random() * GROUND_Y : -Math.random() * 40,
+      radius: 1.2 + Math.random() * 1.2,
+      vy: 18 + Math.random() * 22,
+      swayAmp: 8 + Math.random() * 12,
+      swaySpeed: 1.0 + Math.random() * 1.4,
+      phase: seed * 0.7 + Math.random() * Math.PI * 2,
+      alpha: 0.25 + Math.random() * 0.3,
+    };
+  }
+
+  update(dt, timeScale = 1) {
+    const scale = 0.4 + timeScale * 0.6;
+    for (let i = 0; i < this.flakes.length; i++) {
+      const f = this.flakes[i];
+      f.phase += f.swaySpeed * scale * dt;
+      f.y += f.vy * scale * dt;
+      f.x += Math.cos(f.phase) * f.swayAmp * scale * dt;
+
+      if (f.x < -10) f.x = GAME_WIDTH + 10;
+      else if (f.x > GAME_WIDTH + 10) f.x = -10;
+
+      if (f.y > GROUND_Y) {
+        this.flakes[i] = this.createFlake(i, false);
+      }
+    }
+  }
+
+  draw(ctx) {
+    ctx.save();
+    for (const f of this.flakes) {
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 // ==========================================
 // 4. 落下アイテムクラス群
 // ==========================================
@@ -287,6 +601,7 @@ class FallingItem {
     this.color = color;
     this.x = x;
     this.y = y;
+    this.baseRadius = radius;
     this.radius = radius;
     this.vy = vy;
     this.isDraggable = isDraggable;
@@ -294,6 +609,11 @@ class FallingItem {
     this.isDragging = false;
     this.isActive = true;
     this.rotation = 0;
+  }
+
+  applyImageHitbox(images) {
+    const nextRadius = images?.getItemHitRadius(`item_${this.kind}`, this.baseRadius);
+    this.radius = nextRadius ?? this.baseRadius;
   }
 
   update(dt, timeScale = 1) {
@@ -317,7 +637,7 @@ class FallingItem {
     const minX = this.radius;
     const maxX = GAME_WIDTH - this.radius;
     const minY = this.radius;
-    const maxY = GAME_HEIGHT - this.radius;
+    const maxY = GROUND_Y - this.radius;
 
     this.x = Math.min(Math.max(logicalX, minX), maxX);
     this.y = Math.min(Math.max(logicalY, minY), maxY);
@@ -334,8 +654,9 @@ class FallingItem {
     return dx * dx + dy * dy <= hitRadius * hitRadius;
   }
 
-  isOutOfBottom(logicalHeight = GAME_HEIGHT) {
-    return this.y - this.radius > logicalHeight;
+  isOutOfBottom(groundY = GROUND_Y) {
+    if (this.isDragging) return false;
+    return this.y + this.radius >= groundY;
   }
 
   onReachBottom(scene) {
@@ -414,8 +735,8 @@ class TrashItem extends FallingItem {
     super({
       ...rest,
       kind: 'trash',
-      label: 'ゴミ',
-      color: '#6c757d',
+      label: '紙くず',
+      color: '#ced4da',
       isDraggable: true,
     });
     this.type = 'trash';
@@ -425,6 +746,33 @@ class TrashItem extends FallingItem {
   onReachBottom(scene) {
     this.isActive = false;
   }
+
+  drawFallback(ctx) {
+    const r = this.radius * 0.85;
+    ctx.fillStyle = '#e9ecef';
+    ctx.strokeStyle = '#6c757d';
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    const spikes = 7;
+    for (let i = 0; i < spikes; i++) {
+      const angle = (Math.PI * 2 * i) / spikes;
+      const dist = i % 2 === 0 ? r : r * 0.72;
+      const px = Math.cos(angle) * dist;
+      const py = Math.sin(angle) * dist;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.35, -r * 0.2);
+    ctx.lineTo(r * 0.15, r * 0.1);
+    ctx.lineTo(r * 0.35, -r * 0.25);
+    ctx.stroke();
+  }
 }
 
 class SpecialItem extends FallingItem {
@@ -432,6 +780,83 @@ class SpecialItem extends FallingItem {
     super({ ...rest, isDraggable: false });
     this.type = 'special';
     this.onActivate = onActivate;
+  }
+
+  getAuraColor() {
+    if (this.kind === 'ice') {
+      return { main: '#48cae4', glow: 'rgba(144, 224, 239, 0.45)', spark: '#caf0f8' };
+    }
+    return { main: '#ffb703', glow: 'rgba(255, 183, 3, 0.45)', spark: '#fff3b0' };
+  }
+
+  draw(ctx, images) {
+    if (!this.isActive) return;
+
+    const now = performance.now() * 0.001;
+    const palette = this.getAuraColor();
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+
+    // 1. 脈動する外周リング
+    const pulse = (now * 1.6) % 1;
+    const ringRadius = this.radius * (1.05 + pulse * 0.45);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.main;
+    ctx.globalAlpha = (1 - pulse) * 0.75;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. 光のバックグラウンドグロー
+    ctx.save();
+    const grad = ctx.createRadialGradient(0, 0, this.radius * 0.2, 0, 0, this.radius * 1.45);
+    grad.addColorStop(0, palette.glow);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. 周囲を回るキラキラ光点
+    const sparkCount = 4;
+    const orbitRadius = this.radius * 1.22;
+    for (let i = 0; i < sparkCount; i++) {
+      const angle = now * 2.4 + (Math.PI * 2 * i) / sparkCount;
+      const sx = Math.cos(angle) * orbitRadius;
+      const sy = Math.sin(angle) * orbitRadius;
+      const twinkle = 0.5 + 0.5 * Math.sin(now * 8 + i * 1.7);
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
+      ctx.globalAlpha = 0.35 + twinkle * 0.65;
+      ctx.fillStyle = palette.spark;
+
+      const s = 3.5 + twinkle * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.lineTo(s * 0.7, 0);
+      ctx.lineTo(0, s);
+      ctx.lineTo(-s * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. 本体（画像またはフォールバック）
+    ctx.save();
+    ctx.rotate(Math.sin(this.rotation) * 0.14);
+    const drawn = images?.draw(ctx, `item_${this.kind}`, 0, 0);
+    if (!drawn) {
+      this.drawFallback(ctx);
+    }
+    ctx.restore();
+
+    ctx.restore();
   }
 
   activate(scene) {
@@ -452,10 +877,10 @@ class SpecialItem extends FallingItem {
     ctx.fill();
 
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#fff3b0';
+    ctx.strokeStyle = '#ffffff';
     ctx.stroke();
 
-    ctx.fillStyle = '#0b132b';
+    ctx.fillStyle = this.kind === 'ice' ? '#03045e' : '#0b132b';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -474,15 +899,35 @@ class House {
     this.width = width;
     this.height = height;
 
-    this.chimneyX = x + chimneyOffsetX;
-    this.chimneyY = y - 16;
-    this.chimneyMouthRadius = 22;
-    this.assistRadius = 62;
+    this.baseChimneyOffsetX = chimneyOffsetX;
+    this.baseChimneyOffsetY = -16;
+    this.baseChimneyMouthRadius = 22;
+    this.baseAssistRadius = 62;
+
+    this.chimneyX = x + this.baseChimneyOffsetX;
+    this.chimneyY = y + this.baseChimneyOffsetY;
+    this.chimneyMouthRadius = this.baseChimneyMouthRadius;
+    this.assistRadius = this.baseAssistRadius;
 
     this.isHighlighted = false;
     this.requests = [];
     this.maxSleepGauge = DIFFICULTY_CONFIG.baseSleepGauge;
     this.sleepGauge = DIFFICULTY_CONFIG.baseSleepGauge;
+  }
+
+  applyImageHitbox(images) {
+    const box = images?.getHouseHitbox(this);
+    if (!box) {
+      this.chimneyX = this.x + this.baseChimneyOffsetX;
+      this.chimneyY = this.y + this.baseChimneyOffsetY;
+      this.assistRadius = this.baseAssistRadius;
+      this.chimneyMouthRadius = this.baseChimneyMouthRadius;
+      return;
+    }
+    this.chimneyX = box.chimneyX;
+    this.chimneyY = box.chimneyY;
+    this.assistRadius = box.assistRadius;
+    this.chimneyMouthRadius = box.chimneyMouthRadius;
   }
 
   rollRequests(setCount = 1, maxSleep = DIFFICULTY_CONFIG.baseSleepGauge) {
@@ -636,7 +1081,7 @@ class House {
 class SantaSleigh {
   constructor() {
     this.x = GAME_WIDTH / 2;
-    this.y = 66;
+    this.y = 80;
     this.vx = 165;
     this.spawnTimer = 0.6;
     this.timeScale = 1.0;
@@ -668,12 +1113,10 @@ class SantaSleigh {
   createNextItem(difficulty, houses, activeItems = []) {
     const id = `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-    // 煙突までの落下目安時間（y=86 付近から y=459 付近まで約373px）
     const fallDistance = 373;
     const fallSpeed = Math.max(30, difficulty.fallSpeed * (this.timeScale || 1));
     const estimatedFallTime = fallDistance / fallSpeed;
 
-    // 1. 家ごとの要望を「緊急度」付きで収集
     const urgentKinds = [];
     const normalKinds = [];
 
@@ -688,7 +1131,6 @@ class SantaSleigh {
       }
     }
 
-    // 2. すでに落下中のプレゼント数を種類ごとにカウント
     const fallingCounts = {};
     for (const item of activeItems) {
       if (item instanceof Present && item.isActive) {
@@ -696,7 +1138,6 @@ class SantaSleigh {
       }
     }
 
-    // 3. 落下中でカバーできていない不足要望を抽出
     const neededUrgentKinds = [];
     for (const kind of urgentKinds) {
       if ((fallingCounts[kind] || 0) > 0) {
@@ -715,14 +1156,13 @@ class SantaSleigh {
       }
     }
 
-    // 4. スペシャルアイテム・ゴミの抽選（緊急要望なし＆履歴制限を満たす場合のみ）
     const hasUrgentNeed = neededUrgentKinds.length > 0;
     const roll = Math.random();
 
     const maxTrashStreak = difficulty.maxConsecutiveTrash ?? 1;
     const canSpawnTrash = !hasUrgentNeed && this.consecutiveTrash < maxTrashStreak;
 
-    const minSpecialGap = difficulty.minItemsBetweenSpecial ?? 5;
+    const minSpecialGap = difficulty.minItemsBetweenSpecial ?? 3;
     const canSpawnSpecial = !hasUrgentNeed && this.itemsSinceSpecial >= minSpecialGap;
 
     const effectiveSpecialRate = canSpawnSpecial ? difficulty.specialRate : 0;
@@ -764,7 +1204,6 @@ class SantaSleigh {
       });
     }
 
-    // 5. プレゼント抽選（緊急不足 ＞ 通常不足 ＞ フォールバック）
     this.consecutiveTrash = 0;
     this.itemsSinceSpecial += 1;
 
@@ -793,7 +1232,7 @@ class SantaSleigh {
 
   draw(ctx, images) {
     const drawn = images?.draw(ctx, 'santa_sleigh', this.x, this.y, {
-      flipX: this.vx < 0,
+      flipX: this.vx > 0,
     });
     if (drawn) return;
 
@@ -831,7 +1270,7 @@ class SantaSleigh {
 }
 
 // ==========================================
-// 7. シーンクラス群（開始 / メイン / リザルト）
+// 7. シーンクラス群（開始 / メイン / リザルト / ランキング）
 // ==========================================
 class Scene {
   constructor(app) {
@@ -849,40 +1288,184 @@ class Scene {
 class TitleScene extends Scene {
   constructor(app) {
     super(app);
-    this.startButton = { x: 290, y: 390, width: 220, height: 64 };
+    this.startButton = { x: 270, y: 345, width: 260, height: 64 };
+    this.howToButton = { x: 185, y: 430, width: 200, height: 50 };
+    this.rankingButton = { x: 415, y: 430, width: 200, height: 50 };
+
+    // 説明スライドモーダル状態
+    this.isHowToOpen = false;
+    this.slideIndex = 0;
+
+    this.slides = [
+      {
+        title: '1 / 3  基本ルール',
+        lines: [
+          'サンタのソリから落ちてくるプレゼントを',
+          'ドラッグして家の煙突へ届けよう！',
+          '家の吹き出しと同じ種類のプレゼントを入れると',
+          'スコア加算＆コンボが繋がります。',
+        ],
+        accent: '#06d6a0',
+      },
+      {
+        title: '2 / 3  お邪魔アイテムと時間制限',
+        lines: [
+          '「紙くず」を煙突に入れると -3秒 のペナルティ！',
+          '紙くずは触らず地面へそのまま落とそう。',
+          'プレゼントを地面に落としたり、家のゲージが',
+          '0になっても -3秒 なので要注意！',
+        ],
+        accent: '#ef476f',
+      },
+      {
+        title: '3 / 3  特別アイテムと操作のコツ',
+        lines: [
+          '「時計」タップで残り時間 +5秒 回復！',
+          '「氷」タップで5秒間スロー（フリーズ）発動！',
+          'プレゼントをドラッグ中は地面に触れても',
+          '消えないので落ち着いて煙突へ運ぼう。',
+        ],
+        accent: '#48cae4',
+      },
+    ];
+
+    this.modalPrevBtn = { x: 165, y: 445, width: 130, height: 44 };
+    this.modalNextBtn = { x: 505, y: 445, width: 130, height: 44 };
+    this.modalCloseBtn = { x: 335, y: 445, width: 130, height: 44 };
+
+    this.snowfall = new SnowfallManager(30);
+  }
+
+  enter() {
+    this.isHowToOpen = false;
+    this.slideIndex = 0;
+  }
+
+  update(dt) {
+    this.snowfall.update(dt, 1);
   }
 
   onPointerDown(pos) {
-    const b = this.startButton;
-    if (pos.x >= b.x && pos.x <= b.x + b.width && pos.y >= b.y && pos.y <= b.y + b.height) {
+    if (this.isHowToOpen) {
+      if (isPointInRect(pos, this.modalPrevBtn)) {
+        this.slideIndex = (this.slideIndex - 1 + this.slides.length) % this.slides.length;
+        return;
+      }
+      if (isPointInRect(pos, this.modalNextBtn)) {
+        this.slideIndex = (this.slideIndex + 1) % this.slides.length;
+        return;
+      }
+      if (isPointInRect(pos, this.modalCloseBtn)) {
+        this.isHowToOpen = false;
+      }
+      return;
+    }
+
+    if (isPointInRect(pos, this.startButton)) {
       this.app.changeScene(new PlayScene(this.app));
+      return;
+    }
+
+    if (isPointInRect(pos, this.howToButton)) {
+      this.slideIndex = 0;
+      this.isHowToOpen = true;
+      return;
+    }
+
+    if (isPointInRect(pos, this.rankingButton)) {
+      this.app.changeScene(
+        new RankingScene(this.app, {
+          returnLabel: 'タイトルへ戻る',
+          onReturn: () => new TitleScene(this.app),
+        })
+      );
     }
   }
 
   draw(ctx) {
-    ctx.fillStyle = '#0b132b';
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    drawWinterNightSky(ctx);
+    drawWinterBackdropDetails(ctx);
+    this.snowfall.draw(ctx);
 
-    ctx.fillStyle = '#ffd166';
-    ctx.font = 'bold 40px sans-serif';
+    ctx.fillStyle = '#e0fbfc';
+    ctx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
+
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 42px sans-serif';
     ctx.fillText('サンタの要望デリバリー', GAME_WIDTH / 2, 165);
 
     ctx.fillStyle = '#e0fbfc';
     ctx.font = '16px sans-serif';
-    ctx.fillText('プレゼントをドラッグして家の煙突へ届けよう！', GAME_WIDTH / 2, 235);
-    ctx.fillText('ゴミは煙突に入れず下へスルー／時計・流星はタップで発動', GAME_WIDTH / 2, 265);
+    ctx.fillText('煙突へプレゼントを届けてハイスコアを目指そう！', GAME_WIDTH / 2, 225);
 
-    const b = this.startButton;
-    ctx.fillStyle = '#06d6a0';
+    drawUiButton(ctx, this.startButton, 'ゲームスタート', '#06d6a0', '#0b132b', 24, 12);
+    drawUiButton(ctx, this.howToButton, 'あそびかた', '#ffd166', '#0b132b', 18, 10);
+    drawUiButton(ctx, this.rankingButton, 'ランキング (TOP5)', '#48cae4', '#0b132b', 18, 10);
+
+    ctx.restore();
+
+    if (this.isHowToOpen) {
+      this.drawHowToModal(ctx);
+    }
+  }
+
+  drawHowToModal(ctx) {
+    const slide = this.slides[this.slideIndex];
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 8, 20, 0.78)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    const panelX = 120;
+    const panelY = 85;
+    const panelW = 560;
+    const panelH = 430;
+
+    ctx.fillStyle = '#14213d';
     ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.width, b.height, 12);
+    ctx.roundRect(panelX, panelY, panelW, panelH, 16);
     ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = slide.accent;
+    ctx.stroke();
 
-    ctx.fillStyle = '#0b132b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = slide.accent;
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('ゲームスタート', b.x + b.width / 2, b.y + b.height / 2);
+    ctx.fillText(slide.title, GAME_WIDTH / 2, panelY + 46);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(panelX + 36, panelY + 78);
+    ctx.lineTo(panelX + panelW - 36, panelY + 78);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8f9fa';
+    ctx.font = '18px sans-serif';
+    slide.lines.forEach((line, i) => {
+      ctx.fillText(line, GAME_WIDTH / 2, panelY + 132 + i * 38);
+    });
+
+    for (let i = 0; i < this.slides.length; i++) {
+      const dotX = GAME_WIDTH / 2 + (i - 1) * 24;
+      const dotY = panelY + 322;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, i === this.slideIndex ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = i === this.slideIndex ? slide.accent : 'rgba(255, 255, 255, 0.35)';
+      ctx.fill();
+    }
+
+    drawUiButton(ctx, this.modalPrevBtn, '◀ 前へ', '#e0fbfc', '#0b132b', 16, 8);
+    drawUiButton(ctx, this.modalCloseBtn, 'とじる', '#ffd166', '#0b132b', 16, 8);
+    drawUiButton(ctx, this.modalNextBtn, '次へ ▶', '#e0fbfc', '#0b132b', 16, 8);
+
+    ctx.restore();
   }
 }
 
@@ -901,6 +1484,7 @@ class PlayScene extends Scene {
 
     this.sleigh = new SantaSleigh();
     this.effects = new EffectManager();
+    this.snowfall = new SnowfallManager(45);
     this.items = [];
     this.draggedItem = null;
     this.activePointerId = null;
@@ -922,11 +1506,16 @@ class PlayScene extends Scene {
     this.slowTimer = 0;
     this.timeScale = 1.0;
     this.sleigh = new SantaSleigh();
+    this.effects = new EffectManager();
+    this.snowfall = new SnowfallManager(45);
     this.items = [];
     this.draggedItem = null;
     this.activePointerId = null;
 
-    this.houses.forEach((h) => h.rollRequests(1, DIFFICULTY_CONFIG.baseSleepGauge));
+    this.houses.forEach((h) => {
+      h.applyImageHitbox(this.app.images);
+      h.rollRequests(1, DIFFICULTY_CONFIG.baseSleepGauge);
+    });
   }
 
   exit() {
@@ -934,8 +1523,8 @@ class PlayScene extends Scene {
   }
 
   getDifficultyParams() {
-    const level = Math.floor(this.elapsedTime / 15) + Math.floor(this.score / 1500);
-    const requestSetCount = level >= 8 ? 3 : level >= 5 ? 2 : 1;
+    const level = Math.floor(this.elapsedTime / 22) + Math.floor(this.score / 2500);
+    const requestSetCount = level >= 10 ? 3 : level >= 6 ? 2 : 1;
     const extraGauge = (requestSetCount - 1) * DIFFICULTY_CONFIG.sleepGaugePerRequestBonus;
 
     const baseGauge = Math.max(
@@ -943,11 +1532,14 @@ class PlayScene extends Scene {
       DIFFICULTY_CONFIG.baseSleepGauge - level * DIFFICULTY_CONFIG.sleepGaugeStep
     );
 
+    const warmupBonus = this.elapsedTime < 5 ? 0.25 : 0;
+
     return {
-      spawnInterval: Math.max(
-        DIFFICULTY_CONFIG.minSpawnInterval,
-        DIFFICULTY_CONFIG.baseSpawnInterval - level * DIFFICULTY_CONFIG.spawnIntervalStep
-      ),
+      spawnInterval:
+        Math.max(
+          DIFFICULTY_CONFIG.minSpawnInterval,
+          DIFFICULTY_CONFIG.baseSpawnInterval - level * DIFFICULTY_CONFIG.spawnIntervalStep
+        ) + warmupBonus,
       spawnCount: DIFFICULTY_CONFIG.spawnCount,
       fallSpeed: Math.min(
         DIFFICULTY_CONFIG.maxFallSpeed,
@@ -988,7 +1580,7 @@ class PlayScene extends Scene {
   }
 
   onPresentMissed(present) {
-    this.applyPenalty(present.x, GAME_HEIGHT - 40, '落下ミス! -3秒');
+    this.applyPenalty(present.x, GROUND_Y - 12, '落下ミス! -3秒');
   }
 
   activateSpecial(item) {
@@ -996,11 +1588,11 @@ class PlayScene extends Scene {
       this.timeLeft = Math.min(99, this.timeLeft + 5);
       this.effects.spawnBurst(item.x, item.y, '#ffb703', 16);
       this.effects.spawnText(item.x, item.y, '+5秒!', '#ffb703');
-    } else if (item.kind === 'star') {
+    } else if (item.kind === 'ice') {
       this.slowTimer = 5.0;
       this.timeScale = 0.45;
-      this.effects.spawnBurst(item.x, item.y, '#8ecae6', 18);
-      this.effects.spawnText(item.x, item.y, 'スロー発動!', '#8ecae6');
+      this.effects.spawnBurst(item.x, item.y, '#48cae4', 18);
+      this.effects.spawnText(item.x, item.y, 'フリーズ発動!', '#90e0ef');
     }
   }
 
@@ -1062,7 +1654,7 @@ class PlayScene extends Scene {
         this.handleDelivery(item, targetHouse);
       } else if (item instanceof TrashItem) {
         item.isActive = false;
-        this.applyPenalty(targetHouse.chimneyX, targetHouse.chimneyY, 'ゴミ投入! -3秒');
+        this.applyPenalty(targetHouse.chimneyX, targetHouse.chimneyY, '紙くず投入! -3秒');
       }
     }
 
@@ -1096,9 +1688,12 @@ class PlayScene extends Scene {
       return;
     }
 
+    this.snowfall.update(dt, this.timeScale);
+
     const difficulty = this.getDifficultyParams();
 
     this.sleigh.update(dt, this.timeScale, difficulty, this.houses, this.items, (newItem) => {
+      newItem.applyImageHitbox(this.app.images);
       this.items.push(newItem);
     });
 
@@ -1114,16 +1709,19 @@ class PlayScene extends Scene {
       if (!item.isActive) continue;
       item.update(dt, this.timeScale);
 
-      if (item instanceof TrashItem && !item.isDragging) {
+      // ドラッグ中は地面接触・煙突侵入による消滅を無効化
+      if (item.isDragging) continue;
+
+      if (item instanceof TrashItem) {
         const hitHouse = this.houses.find((h) => h.isInsideChimneyMouth(item));
         if (hitHouse) {
           item.isActive = false;
-          this.applyPenalty(hitHouse.chimneyX, hitHouse.chimneyY, 'ゴミ侵入! -3秒');
+          this.applyPenalty(hitHouse.chimneyX, hitHouse.chimneyY, '紙くず侵入! -3秒');
           continue;
         }
       }
 
-      if (item.isOutOfBottom(GAME_HEIGHT)) {
+      if (item.isOutOfBottom(GROUND_Y)) {
         item.onReachBottom(this);
       }
     }
@@ -1133,19 +1731,20 @@ class PlayScene extends Scene {
   }
 
   draw(ctx, images) {
-    ctx.fillStyle = '#0b132b';
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    drawWinterNightSky(ctx);
+    drawWinterBackdropDetails(ctx);
+    this.snowfall.draw(ctx);
 
     if (this.slowTimer > 0) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(142, 202, 230, 0.55)';
+      ctx.strokeStyle = 'rgba(72, 202, 228, 0.6)';
       ctx.lineWidth = 10;
       ctx.strokeRect(5, 5, GAME_WIDTH - 10, GAME_HEIGHT - 10);
       ctx.restore();
     }
 
     ctx.fillStyle = '#e0fbfc';
-    ctx.fillRect(0, 570, GAME_WIDTH, 30);
+    ctx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
 
     this.houses.forEach((house) => house.draw(ctx, images));
     this.sleigh.draw(ctx, images);
@@ -1185,61 +1784,188 @@ class PlayScene extends Scene {
 }
 
 class ResultScene extends Scene {
-  constructor(app, score = 0, maxCombo = 0) {
+  constructor(app, score = 0, maxCombo = 0, options = {}) {
     super(app);
     this.score = score;
     this.maxCombo = maxCombo;
-    this.retryButton = { x: 170, y: 390, width: 200, height: 60 };
-    this.titleButton = { x: 430, y: 390, width: 200, height: 60 };
+    this.rank = options.rank ?? null;
+    this.alreadySaved = Boolean(options.alreadySaved);
+
+    this.retryButton = { x: 110, y: 400, width: 180, height: 58 };
+    this.rankingButton = { x: 310, y: 400, width: 180, height: 58 };
+    this.titleButton = { x: 510, y: 400, width: 180, height: 58 };
+  }
+
+  enter() {
+    if (!this.alreadySaved) {
+      const saved = ScoreStorage.save(this.score, this.maxCombo);
+      this.rank = saved.rank;
+      this.alreadySaved = true;
+    }
   }
 
   onPointerDown(pos) {
-    const r = this.retryButton;
-    if (pos.x >= r.x && pos.x <= r.x + r.width && pos.y >= r.y && pos.y <= r.y + r.height) {
+    if (isPointInRect(pos, this.retryButton)) {
       this.app.changeScene(new PlayScene(this.app));
       return;
     }
 
-    const t = this.titleButton;
-    if (pos.x >= t.x && pos.x <= t.x + t.width && pos.y >= t.y && pos.y <= t.y + t.height) {
+    if (isPointInRect(pos, this.rankingButton)) {
+      this.app.changeScene(
+        new RankingScene(this.app, {
+          highlightScore: this.score,
+          highlightRank: this.rank,
+          returnLabel: 'リザルトへ戻る',
+          onReturn: () =>
+            new ResultScene(this.app, this.score, this.maxCombo, {
+              rank: this.rank,
+              alreadySaved: true,
+            }),
+        })
+      );
+      return;
+    }
+
+    if (isPointInRect(pos, this.titleButton)) {
       this.app.changeScene(new TitleScene(this.app));
     }
   }
 
   draw(ctx) {
-    ctx.fillStyle = '#1d3557';
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    drawWinterNightSky(ctx);
+    drawWinterBackdropDetails(ctx);
+
+    ctx.fillStyle = '#e0fbfc';
+    ctx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 38px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('タイムアップ！', GAME_WIDTH / 2, 145);
+    ctx.fillText('タイムアップ！', GAME_WIDTH / 2, 130);
+
+    if (this.rank !== null) {
+      ctx.fillStyle = '#ff9f1c';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`NEW RECORD!  ${this.rank}位ランクイン！`, GAME_WIDTH / 2, 185);
+    }
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 28px sans-serif';
-    ctx.fillText(`最終スコア: ${this.score}`, GAME_WIDTH / 2, 235);
+    ctx.fillText(`最終スコア: ${this.score}`, GAME_WIDTH / 2, 245);
 
     ctx.fillStyle = '#06d6a0';
     ctx.font = '22px sans-serif';
-    ctx.fillText(`最大コンボ: ${this.maxCombo}`, GAME_WIDTH / 2, 285);
+    ctx.fillText(`最大コンボ: ${this.maxCombo}`, GAME_WIDTH / 2, 295);
 
-    const r = this.retryButton;
-    ctx.fillStyle = '#06d6a0';
-    ctx.beginPath();
-    ctx.roundRect(r.x, r.y, r.width, r.height, 10);
-    ctx.fill();
-    ctx.fillStyle = '#0b132b';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('もう一度遊ぶ', r.x + r.width / 2, r.y + r.height / 2);
+    drawUiButton(ctx, this.retryButton, 'もう一度遊ぶ', '#06d6a0', '#0b132b', 19, 10);
+    drawUiButton(ctx, this.rankingButton, 'ランキング', '#48cae4', '#0b132b', 19, 10);
+    drawUiButton(ctx, this.titleButton, 'タイトルへ', '#e0fbfc', '#0b132b', 19, 10);
 
-    const t = this.titleButton;
+    ctx.restore();
+  }
+}
+
+class RankingScene extends Scene {
+  constructor(app, options = {}) {
+    super(app);
+    this.returnLabel = options.returnLabel || '戻る';
+    this.onReturn = options.onReturn || (() => new TitleScene(this.app));
+    this.highlightRank = options.highlightRank ?? null;
+
+    this.backButton = { x: 280, y: 485, width: 240, height: 54 };
+    this.snowfall = new SnowfallManager(30);
+    this.topScores = [];
+  }
+
+  enter() {
+    this.topScores = ScoreStorage.load();
+  }
+
+  update(dt) {
+    this.snowfall.update(dt, 1);
+  }
+
+  onPointerDown(pos) {
+    if (isPointInRect(pos, this.backButton)) {
+      this.app.changeScene(this.onReturn());
+    }
+  }
+
+  draw(ctx) {
+    drawWinterNightSky(ctx);
+    drawWinterBackdropDetails(ctx);
+    this.snowfall.draw(ctx);
+
     ctx.fillStyle = '#e0fbfc';
+    ctx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('ハイスコアランキング (TOP 5)', GAME_WIDTH / 2, 72);
+
+    const panelX = 130;
+    const panelY = 115;
+    const panelW = 540;
+    const panelH = 340;
+
+    ctx.fillStyle = 'rgba(20, 33, 61, 0.88)';
     ctx.beginPath();
-    ctx.roundRect(t.x, t.y, t.width, t.height, 10);
+    ctx.roundRect(panelX, panelY, panelW, panelH, 16);
     ctx.fill();
-    ctx.fillStyle = '#0b132b';
-    ctx.fillText('タイトルへ', t.x + t.width / 2, t.y + t.height / 2);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+    ctx.stroke();
+
+    if (this.topScores.length === 0) {
+      ctx.fillStyle = '#ced4da';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('まだスコア記録がありません', GAME_WIDTH / 2, panelY + panelH / 2);
+    } else {
+      const rankColors = ['#ffd166', '#e0fbfc', '#f4a261', '#adb5bd', '#adb5bd'];
+
+      this.topScores.forEach((entry, idx) => {
+        const rankNum = idx + 1;
+        const rowY = panelY + 46 + idx * 60;
+        const isHighlighted = this.highlightRank === rankNum;
+
+        ctx.fillStyle = isHighlighted
+          ? 'rgba(255, 209, 102, 0.22)'
+          : 'rgba(255, 255, 255, 0.07)';
+        ctx.beginPath();
+        ctx.roundRect(panelX + 26, rowY - 22, panelW - 52, 46, 10);
+        ctx.fill();
+
+        if (isHighlighted) {
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffd166';
+          ctx.stroke();
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = rankColors[idx] || '#ffffff';
+        ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(`${rankNum}位`, panelX + 46, rowY);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(`${entry.score} pt`, panelX + 125, rowY);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#06d6a0';
+        ctx.font = '15px sans-serif';
+        ctx.fillText(`MAX ${entry.maxCombo}コンボ  (${entry.date})`, panelX + panelW - 44, rowY);
+      });
+    }
+
+    drawUiButton(ctx, this.backButton, this.returnLabel, '#ffd166', '#0b132b', 20, 12);
+    ctx.restore();
   }
 }
 
@@ -1266,13 +1992,22 @@ class GameApp {
 
   async init() {
     await this.images.loadAll();
+    this.applyHitboxesToCurrentScene();
     this.changeScene(new TitleScene(this));
+  }
+
+  applyHitboxesToCurrentScene() {
+    const scene = this.currentScene;
+    if (!scene) return;
+    scene.houses?.forEach((h) => h.applyImageHitbox(this.images));
+    scene.items?.forEach((item) => item.applyImageHitbox(this.images));
   }
 
   changeScene(nextScene) {
     this.currentScene?.exit?.();
     this.currentScene = nextScene;
     this.currentScene?.enter?.();
+    this.applyHitboxesToCurrentScene();
   }
 
   start() {
