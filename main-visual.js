@@ -29,7 +29,7 @@
     { file: 'chicken.png',                 x: 90,   y: 50,   w: 11,  r: 0   },
     { file: 'santa.png',                   x: 85,   y: 30,   w: 14,  r: 0   },
     { file: 'tololo-tololo.png',           x: 5,    y: 50,   w: 6,  r: 0   }
-];
+  ];
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -70,20 +70,20 @@
 
   // 放物線のキーフレーム((dx0,dy0)=発射点−最終位置。t=1で(0,0)に着地)
   function arcFrames(dx0, dy0, peak, steps = 24) {
-  const f = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const ease = 1 - Math.pow(1 - t, 2.2);          // 縦横で同じ減速
-    f.push({
-      offset: t,
-      opacity: t < 0.05 ? 0 : 1,
-      transform:
-        `translate(${dx0 * (1 - ease)}px, ${dy0 * (1 - ease) - peak * 4 * t * (1 - t)}px) ` +
-        `scale(${0.15 + 0.85 * Math.min(1, t * 2.2)})`,
-    });
+    const f = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ease = 1 - Math.pow(1 - t, 2.2);          // 縦横で同じ減速
+      f.push({
+        offset: t,
+        opacity: t < 0.05 ? 0 : 1,
+        transform:
+          `translate(${dx0 * (1 - ease)}px, ${dy0 * (1 - ease) - peak * 4 * t * (1 - t)}px) ` +
+          `scale(${0.15 + 0.85 * Math.min(1, t * 2.2)})`,
+      });
+    }
+    return f;
   }
-  return f;
-}
 
   // クラッカー発火(反動・閃光・紙吹雪)
   function firePopper(cracker, side) {
@@ -179,3 +179,26 @@
 
   play();
 })();
+
+
+//BGM再生
+const bgmBtn = document.getElementById('bgm-toggle');
+const bgm = document.getElementById('bgm');
+
+bgmBtn.addEventListener('click', async () => {
+  if (!bgm) return;
+
+  if (bgm.paused) {
+    try {
+      await bgm.play();
+      bgmBtn.setAttribute('aria-pressed', 'true');
+      bgmBtn.textContent = '♪ BGM ON';
+    } catch (err) {
+      console.error('BGMの再生に失敗しました:', err);
+    }
+  } else {
+    bgm.pause();
+    bgmBtn.setAttribute('aria-pressed', 'false');
+    bgmBtn.textContent = '♪ BGM';
+  }
+});
