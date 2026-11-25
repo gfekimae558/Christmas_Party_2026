@@ -479,6 +479,7 @@ body{
     font-size: clamp(0.7rem, 1.3vw, 1rem);
     flex: 1;
     min-width: 0;
+    color: #024200; 
 }
 .game-bottom{
     display: flex;
@@ -586,6 +587,7 @@ footer::after {   /* 右下 */
 
 /* 通常時のモーダル枠 */
 #game-container {
+  position: relative;
   background: #1a2639;
   border: 3px solid #f1c40f;
   border-radius: 12px;
@@ -594,77 +596,63 @@ footer::after {   /* 右下 */
   flex-direction: column;
   width: 90vw;
   max-width: 824px;
+  box-sizing: border-box;
 }
 
-#game-container:fullscreen {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  max-width: none;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: #0b132b;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-/* ヘッダーは邪魔にならないよう上部に重ねる */
-#game-container:fullscreen #game-header {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  right: 16px;
-  max-width: none;
-  margin-bottom: 0;
-  z-index: 10;
-  pointer-events: none;
-}
-
-#game-container:fullscreen #game-header button {
-  pointer-events: auto;
-}
-
-/* ラッパーを画面いっぱいに広げる */
-#game-container:fullscreen #canvas-wrapper {
-  width: 100vw;
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-/* 4:3を保ったまま、縦・横どちらが限界になるか計算して最大化 */
-#game-container:fullscreen #game-canvas {
-  width: min(100vw, 133.333vh);
-  height: min(75vw, 100vh);
-  max-width: none;
-  max-height: none;
-  aspect-ratio: 4 / 3;
-}
-
+/* ヘッダー（通常時） */
 #game-header {
   width: 100%;
   max-width: 800px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   color: #fff;
   margin-bottom: 8px;
   font-weight: bold;
+  box-sizing: border-box;
 }
 
+#game-header > span:first-child,
+#game-header > h2,
+#game-header > h3,
+#game-title {
+  margin: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#game-header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#game-header button {
+  position: static;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Canvasラッパー（通常時） */
 #canvas-wrapper {
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  flex: 1;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
-/* 4:3の比率を保ったまま拡大縮小 */
+/* 4:3の比率を保ったまま拡大縮小（通常時） */
 #game-canvas {
   background: #0b132b;
   width: 100%;
@@ -673,7 +661,72 @@ footer::after {   /* 右下 */
   aspect-ratio: 4 / 3;
   object-fit: contain;
   display: block;
-  touch-action: none; /* スマホでのドラッグ時に画面スクロールを防止 */
+  touch-action: none;
+  box-sizing: border-box;
 }
 
+/* ==========================================
+   フルスクリーン時：画面いっぱいに最大化しつつ、ボタンだけはみ出さず配置
+   ========================================== */
+#game-container:fullscreen,
+#game-container:-webkit-full-screen {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #0b132b;
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#game-container:fullscreen #canvas-wrapper,
+#game-container:-webkit-full-screen #canvas-wrapper {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+#game-container:fullscreen #game-canvas,
+#game-container:-webkit-full-screen #game-canvas {
+  width: min(100vw, calc(100vh * 4 / 3));
+  height: min(100vh, calc(100vw * 3 / 4));
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 4 / 3;
+}
+
+/* フルスクリーン時：左上のタイトルは隠し、右上のボタン群だけ表示 */
+#game-container:fullscreen #game-header > span:first-child,
+#game-container:-webkit-full-screen #game-header > span:first-child,
+#game-container:fullscreen #game-header > h2,
+#game-container:-webkit-full-screen #game-header > h2,
+#game-container:fullscreen #game-header > h3,
+#game-container:-webkit-full-screen #game-header > h3,
+#game-container:fullscreen #game-title,
+#game-container:-webkit-full-screen #game-title {
+  display: none;
+}
+
+#game-container:fullscreen #game-header,
+#game-container:-webkit-full-screen #game-header {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  left: auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(11, 19, 43, 0.72);
+  z-index: 20;
+  box-sizing: border-box;
+}
 /* ---- game画面-end ---- */

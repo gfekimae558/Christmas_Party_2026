@@ -183,12 +183,13 @@ function drawWinterBackdropDetails(ctx) {
   }
   ctx.restore();
 
-  // 2. 右上の三日月（destination-out で綺麗にくり抜き、高めに配置）
+  // 2. 右上の三日月（destination-out で綺麗にくり抜き、拡大時も滑らかになるよう2倍解像度で描画）
   ctx.save();
   const moonCanvas = document.createElement('canvas');
-  moonCanvas.width = 48;
-  moonCanvas.height = 48;
+  moonCanvas.width = 96;
+  moonCanvas.height = 96;
   const mctx = moonCanvas.getContext('2d');
+  mctx.scale(2, 2);
 
   mctx.fillStyle = '#ffd166';
   mctx.beginPath();
@@ -201,7 +202,7 @@ function drawWinterBackdropDetails(ctx) {
   mctx.fill();
 
   ctx.globalAlpha = 0.75;
-  ctx.drawImage(moonCanvas, 716, 64);
+  ctx.drawImage(moonCanvas, 716, 64, 48, 48);
   ctx.restore();
 
   // 3. 遠くの雪山・丘のシルエット（雪面 GROUND_Y 際）
@@ -288,7 +289,6 @@ const IMAGE_CONFIG = {
     height: 119,
     flipX: false,
     flipY: false,
-    // 画像適用時の煙突・当たり判定調整（未指定なら基準値）
     chimneyOffsetX: 70,
     chimneyOffsetY: -16,
     assistRadiusScale: 1.0,
@@ -1396,11 +1396,11 @@ class TitleScene extends Scene {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('サンタの要望デリバリー', GAME_WIDTH / 2, 165);
+    ctx.fillText('サンタ・デリバリーキング', GAME_WIDTH / 2, 165);
 
     ctx.fillStyle = '#e0fbfc';
     ctx.font = '16px sans-serif';
-    ctx.fillText('煙突へプレゼントを届けてハイスコアを目指そう！', GAME_WIDTH / 2, 225);
+    ctx.fillText('落ちるプレゼントをドラッグして家の煙突へ届ける仕分けアクション！', GAME_WIDTH / 2, 225);
 
     drawUiButton(ctx, this.startButton, 'ゲームスタート', '#06d6a0', '#0b132b', 24, 12);
     drawUiButton(ctx, this.howToButton, 'あそびかた', '#ffd166', '#0b132b', 18, 10);
@@ -1976,8 +1976,10 @@ class GameApp {
   constructor(canvas, imageConfig = IMAGE_CONFIG) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.canvas.width = GAME_WIDTH;
-    this.canvas.height = GAME_HEIGHT;
+    this.logicalWidth = GAME_WIDTH;
+    this.logicalHeight = GAME_HEIGHT;
+    this.canvas.width = this.logicalWidth;
+    this.canvas.height = this.logicalHeight;
 
     this.imageConfig = imageConfig;
     this.images = new ImageLoader(this.imageConfig);
@@ -1987,7 +1989,38 @@ class GameApp {
     this.currentScene = null;
 
     this.loop = this.loop.bind(this);
+    this.syncCanvasResolution = this.syncCanvasResolution.bind(this);
     this.bindPointerEvents();
+    this.bindResizeEvents();
+  }
+
+  syncCanvasResolution() {
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    const displayW = rect.width > 0 ? rect.width : this.logicalWidth;
+    const displayH = rect.height > 0 ? rect.height : this.logicalHeight;
+
+    const targetW = Math.max(this.logicalWidth, Math.round(displayW * dpr));
+    const targetH = Math.max(this.logicalHeight, Math.round(displayH * dpr));
+
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+
+    const scaleX = this.canvas.width / this.logicalWidth;
+    const scaleY = this.canvas.height / this.logicalHeight;
+    this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+  }
+
+  bindResizeEvents() {
+    window.addEventListener('resize', this.syncCanvasResolution);
+    document.addEventListener('fullscreenchange', () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(this.syncCanvasResolution);
+      });
+    });
   }
 
   async init() {
@@ -2015,6 +2048,7 @@ class GameApp {
     if (!this.currentScene) {
       this.changeScene(new TitleScene(this));
     }
+    this.syncCanvasResolution();
     this.isRunning = true;
     this.lastTime = performance.now();
     requestAnimationFrame(this.loop);
@@ -2035,6 +2069,7 @@ class GameApp {
     const dt = Math.min(Math.max(rawDt, 0), MAX_DT);
     this.lastTime = timestamp;
 
+    this.syncCanvasResolution();
     this.currentScene?.update(dt);
     this.currentScene?.draw(this.ctx, this.images);
 
@@ -2076,32 +2111,49 @@ class GameApp {
 // 9. 起動処理
 // ==========================================
 const openBtn = document.getElementById('open-game-btn');
-const closeBtn = document.getElementById('close-game-btn');
+const closeBtn = document.getElementById('close-btn') || document.getElementById('close-game-btn');
 const fullscreenBtn = document.getElementById('fullscreen-btn');
 const overlay = document.getElementById('game-overlay');
 const gameContainer = document.getElementById('game-container');
 const canvas = document.getElementById('game-canvas');
 
+function updateFullscreenButtonIcon() {
+  if (!fullscreenBtn) return;
+  const isFs = Boolean(document.fullscreenElement);
+  fullscreenBtn.textContent = isFs ? '🗗' : '⛶';
+  fullscreenBtn.title = isFs ? 'フルスクリーン解除' : 'フルスクリーン';
+  fullscreenBtn.setAttribute('aria-label', isFs ? 'フルスクリーン解除' : 'フルスクリーン');
+}
+
+if (closeBtn) {
+  closeBtn.textContent = '✕';
+  closeBtn.title = '閉じる';
+  closeBtn.setAttribute('aria-label', '閉じる');
+}
+updateFullscreenButtonIcon();
+
 const gameApp = new GameApp(canvas, IMAGE_CONFIG);
 gameApp.init();
 
-openBtn.addEventListener('click', () => {
-  overlay.classList.remove('hidden');
+openBtn?.addEventListener('click', () => {
+  overlay?.classList.remove('hidden');
   gameApp.start();
 });
 
-closeBtn.addEventListener('click', () => {
+closeBtn?.addEventListener('click', () => {
   gameApp.resetToTitle();
   if (document.fullscreenElement) {
-    document.exitFullscreen();
+    document.exitFullscreen().catch((err) => console.error(err));
   }
-  overlay.classList.add('hidden');
+  overlay?.classList.add('hidden');
 });
 
-fullscreenBtn.addEventListener('click', () => {
+fullscreenBtn?.addEventListener('click', () => {
   if (!document.fullscreenElement) {
-    gameContainer.requestFullscreen().catch((err) => console.error(err));
+    gameContainer?.requestFullscreen?.().catch((err) => console.error(err));
   } else {
-    document.exitFullscreen();
+    document.exitFullscreen?.().catch((err) => console.error(err));
   }
 });
+
+document.addEventListener('fullscreenchange', updateFullscreenButtonIcon);
