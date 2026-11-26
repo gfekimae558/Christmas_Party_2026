@@ -8,7 +8,9 @@
 
 /* --- header --- */
 :root{
-    --header-h: 80px;                      /* ★ヘッダーの高さ。ここだけで管理 */
+    --header-h: 80px;  
+    --text-main: clamp(14px, 1.75vw, 26px);  
+    --title-size: clamp(18px, 2.08vw, 34px);                  /* ★ヘッダーの高さ。ここだけで管理 */
 }
 header{
     height: var(--header-h);
@@ -89,10 +91,12 @@ header h1{
 
 /* --- main-visual --- */
 .main-visual{
-    height: calc(100vh - 80px);
+    height: calc(100vh - var(--header-h));      /* 非対応ブラウザ用 */
+    height: calc(100svh - var(--header-h));     /* スマホ：アドレスバーが出ていても収まる */
+    min-height: 480px;                          /* 横向きスマホなどで潰れすぎない */
     background-image: url("images/top-images/main-visual/main-background.jpg");
     background-size: cover;
-    margin-top: 80px;
+    margin-top: var(--header-h);
 }
 .hero-fixed-content{
     width: 100%;
@@ -135,7 +139,7 @@ header h1{
 }
 
 .hero-title .date {
-    font-size: 2rem;
+    font-size: min(2rem, 6.4vw);
     color: #FABE00;
     font-family: "Mochiy Pop One", sans-serif;
     -webkit-text-stroke: 1.5px white;
@@ -143,7 +147,7 @@ header h1{
 }
 
 .hero-title .hero-main-title {
-    font-size: 4rem;
+    font-size: min(4rem, 12.8vw);
     color: #FABE00;
     font-family: "Mochiy Pop One", sans-serif;
     -webkit-text-stroke: 0.3px white;
@@ -188,7 +192,7 @@ header h1{
 
 /*アニメーション*/
 
-burst-layer {
+.burst-layer {
     position: absolute; inset: 0;
     overflow: hidden;
     pointer-events: none;
@@ -196,12 +200,18 @@ burst-layer {
 }
 
 .burst-item {
+    --item-x: var(--x);
+    --item-y: var(--y);
+    --item-w: var(--w);
+    --item-r: var(--r, 0);
+    --mobile-scale: 1;
+
     position: absolute;
-    left: calc(var(--x) * 1%);      /* 最終位置の中心 */
-    top:  calc(var(--y) * 1%);
-    width: calc(var(--w) * 1%);     /* レイヤー幅に対する% */
+    left: calc(var(--item-x) * 1%);      /* 最終位置の中心 */
+    top:  calc(var(--item-y) * 1%);
+    width: calc(var(--item-w) * var(--mobile-scale) * 1%);     /* レイヤー幅に対する% */
     translate: -50% -50%;           /* 中心合わせ */
-    rotate: calc(var(--r, 0) * 1deg); 
+    rotate: calc(var(--item-r) * 1deg); 
 }
 .burst-item img { width: 100%; height: auto; display: block; }
 
@@ -264,16 +274,21 @@ burst-layer {
 
 body{
     background-color: #FFE5C7;
+    overflow-x: clip;           /* 装飾のはみ出しで横スクロールが出ないように */
 }
 .section-title{
     color: white;
-    border-radius: 10px;
+    font-size: var(--title-size);
+    line-height: 1.3;
+    padding: 0.5em 0;          
+    border-radius: 0.35em;
+    border: 2px solid white;
     text-align: center;
-    font-size: clamp(1rem, 2.5vw, 2rem);
-    padding: 0.3em 1.5em;     /* em指定で文字サイズに連動 */
     white-space: nowrap;
-    flex-shrink: 0;
-    border:2px solid white ;
+
+    box-sizing: border-box;     
+    width: 9.5em;               
+    flex: none;                 
 }
 
 .white-section{
@@ -290,6 +305,7 @@ body{
                 center / 100% 100% no-repeat;
     position: relative;
     container-type: inline-size; /* 文字サイズをセクション幅基準にするため */
+    
 }
 .catchcopy-content{
     width: 100%;
@@ -355,6 +371,7 @@ body{
     width: 45%;
     position: relative;          /* 飾りの基準 */
     container-type: inline-size; /* cqw の基準 */
+    box-shadow: 0 10px 12px rgba(255, 103, 103, 0.4);
 }
 .info-card{
     background: url("images/section-images/Flag.svg") top center / 100% auto no-repeat;  /* ★パスは実際の場所に */
@@ -363,11 +380,7 @@ body{
 }
 .info-section .section-title{
     background-color: #FABE00;
-    width: fit-content;
     margin: 0 auto;
-    padding: 2.5cqw 8cqw;
-    border-radius: 1.5cqw;
-    font-size: 4.5cqw;
 }
 .info-list{
     display: flex;
@@ -375,8 +388,8 @@ body{
     gap: 3cqw;
     margin: 4cqw 0;
     padding: 0 9cqw;
-    font-size: 4cqw;
-    line-height: 1.8;
+    font-size: var(--text-main);
+    line-height: 1.4;
     list-style: disc;
 }
 .info-list li::marker{
@@ -418,16 +431,13 @@ body{
     background-position: left top, right bottom;
     background-size: calc(var(--orn-w) * 1%) auto, calc(var(--tree-w) * 1%) auto;
     width: 45%;
+    box-shadow: 0 10px 12px rgba(255, 103, 103, 0.4);
 }
 
 /* 見出し:このセクション内だけ色とラベル型を上書き */
 .time-table-section .section-title{
-    background-color: #2EB6AA;          /* ★ティール */
-    width: fit-content;
+    background-color: #2EB6AA;
     margin: 3cqw auto 0;
-    padding: 2.5cqw 6cqw;
-    border-radius: 1.5cqw;
-    font-size: 4.5cqw;
 }
 
 /* 時刻と内容を横並びに */
@@ -439,7 +449,7 @@ body{
     margin: 10cqw 0 6cqw;               /* ★上:オーナメントの下から始める */
     padding: 0 calc(var(--tree-w) * 1cqw + 2cqw) 0 9cqw;
                                         /* 右:ツリーの幅だけ空ける(文字が重ならない) */
-    font-size: 3.8cqw;
+    font-size: var(--text-main);
     line-height: 1.4;
     color: #024200;                    
     font-weight: bold;
@@ -462,12 +472,13 @@ body{
     width: 90%;
     margin: clamp(20px, 3vw, 40px) auto 0;
     scroll-margin-top: calc(var(--header-h) + clamp(20px, 3vw, 40px) + 16px);
+    box-shadow: 0 10px 12px rgba(255, 103, 103, 0.4);
 }
 .game-wrapper{
     width: 100%;
 }
 .game-top{
-    width: 60%;               /* 右上の装飾と重ならないよう少し狭める */
+    width: 70%;               /* 右上の装飾と重ならないよう少し狭める */
     display: flex;
     gap: clamp(12px, 3vw, 40px);
     align-items: center;
@@ -479,10 +490,12 @@ body{
     background-color: #FF5959;
 }
 .game-description{
-    font-size: clamp(0.7rem, 1.3vw, 1rem);
+    font-size: var(--text-main);
     flex: 1;
     min-width: 0;
     color: #024200; 
+    line-height: 1.4;
+    font-weight: bold;
 }
 .game-bottom{
     display: flex;
@@ -586,6 +599,8 @@ footer::after {   /* 右下 */
   justify-content: center;
   align-items: center;
   z-index: 9999;
+  touch-action: none;            
+  overscroll-behavior: contain;  
 }
 
 /* 通常時のモーダル枠 */
@@ -658,11 +673,11 @@ footer::after {   /* 右下 */
 /* 4:3の比率を保ったまま拡大縮小（通常時） */
 #game-canvas {
   background: #0b132b;
-  width: 100%;
+  width: min(100%, calc(85vh * 4 / 3));   /* ★変更 */
   height: auto;
-  max-height: 85vh;
+  max-height: none;                        /* ★変更 */
   aspect-ratio: 4 / 3;
-  object-fit: contain;
+  /* object-fit: contain; は削除 */
   display: block;
   touch-action: none;
   box-sizing: border-box;
@@ -732,4 +747,259 @@ footer::after {   /* 右下 */
   z-index: 20;
   box-sizing: border-box;
 }
+/* ---- ゲーム：スマホ・小さい画面 ---- */
+html.game-open,
+html.game-open body{
+    overflow: hidden;
+}
+
+.rotate-hint{
+    display: none;
+}
+
+@media (max-width: 900px), (max-height: 640px){
+    #game-container{
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+        border-width: 0;
+        padding: 6px 8px;
+        justify-content: center;
+    }
+    #game-canvas{
+        width: min(100%, calc((100vh - 64px) * 4 / 3));
+        width: min(100%, calc((100dvh - 64px) * 4 / 3));
+    }
+}
+
+@media (orientation: portrait) and (max-width: 600px){
+    .rotate-hint{
+        display: block;
+        margin-top: 10px;
+        color: #ffd166;
+        font-size: 13px;
+        text-align: center;
+    }
+}
+#game-container:fullscreen .rotate-hint,
+#game-container:-webkit-full-screen .rotate-hint{
+    display: none;
+}
 /* ---- game画面-end ---- */
+
+/* =====================================================
+   レスポンシブ（タブレット・スマホ）
+   ※ 必ずファイルの一番最後に置く（上のルールを上書きするため）
+   ===================================================== */
+
+/* ---- 〜900px：カードを縦積み ---- */
+@media (max-width: 900px){
+    :root{
+        /* 縦積みでカードが画面幅いっぱいになるので、比率を上げる */
+        --text-main:  clamp(15px, 3.4vw, 22px);
+        --title-size: clamp(18px, 4vw, 30px);
+    }
+
+    /* 左上の赤い帯とベルが重ならないよう、ロゴを右へずらす */
+    .header-left{
+        margin-left: 56px;      /* 足りなければ増やす（帯は左上の角を斜めに横切る） */
+    }
+
+    /* 日時・タイムテーブルを縦並び */
+    .event-detail-wrapper{
+        flex-direction: column;
+        align-items: center;
+    }
+    .info-section,
+    .time-table-section{
+        width: 90%;
+    }
+    .time-table-section{
+        --tree-w: 36;           /* ツリーを少し小さくして文字の幅を確保 */
+    }
+
+    /* ゲーム：上段（見出し→説明）、下段（ボタン→家）の縦積み */
+    .game-top{
+        width: 100%;
+        margin: 0;
+        padding: 5% 5% 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.7em;
+    }
+    .game-description{
+        flex: none;             /* 縦方向では flex:1 を使わない */
+        width: 100%;
+    }
+    .game-bottom{
+        width: 100%;
+        margin: 0;
+        padding: 4% 5% 0;
+        flex-direction: column-reverse;   /* DOM順は 家→ボタン。見た目は ボタン→家 */
+        align-items: flex-start;
+        gap: 3vw;
+    }
+    .game-house-img{
+        width: 56%;             /* 右下のサンタと重ならない幅 */
+    }
+    .game-play-btn{
+        align-self: center;
+        width: clamp(150px, 42%, 240px);   /* 指で押しやすい大きさを確保 */
+        font-size: clamp(0.8rem, 3vw, 1.1rem);
+        margin-bottom: 0;
+    }
+    .game-decorate-top{
+        width: 32vw;
+        right: -3vw;            /* 画面外にはみ出さない */
+        top: -5vw;
+    }
+    .game-decorate-bottom{
+        width: 26vw;
+        right: 3vw;
+        bottom: -2vw;
+    }
+}
+
+/* ---- 〜700px：キャッチコピー帯の文字を読める大きさに ---- */
+@media (max-width: 700px){
+    .catchcopy-content h2{ font-size: 4.4cqw; }
+    .sub-banner{          font-size: 3.2cqw; }
+}
+
+/* ---- 〜600px：スマホ ---- */
+@media (max-width: 600px){
+    :root{
+        --header-h: 64px;
+    }
+    .burst-item{
+        --mobile-scale: 1.35;   /* スマホ全体の飛び出しサイズを一括調整する倍率 */
+    }
+    .footer-title-space{
+        display: block;         /* 2つの事業所名を縦に並べる */
+        padding-left: 0;
+    }
+    footer small{
+        display: block;
+        text-align: center;
+        line-height: 1.6;
+    }
+
+    /* ゲームのモーダル */
+    #game-container{
+        padding: 8px;
+    }
+    #game-title{
+        font-size: 0.9rem;
+    }
+}
+
+/* メニューボタンはPC幅では出さない（@mediaより前に置いて、下で上書きできるようにする） */
+.nav-toggle{
+    display: none;
+}
+
+/* ---- 〜600px：ナビをメニューボタンに格納 ---- */
+@media (max-width: 600px){
+    header h1{
+        margin-left: 12px;
+    }
+
+    /* メニューボタン */
+    .nav-toggle{
+        display: block;
+        position: relative;
+        z-index: 1;                  /* 帯の飾りより手前 */
+        flex-shrink: 0;
+        width: 44px;                 /* 指で押せる大きさ */
+        height: 44px;
+        margin-right: 12px;
+        background: none;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .nav-toggle:focus-visible{
+        outline: 2px solid #FABE00;
+    }
+    .nav-toggle-bar,
+    .nav-toggle-bar::before,
+    .nav-toggle-bar::after{
+        position: absolute;
+        width: 24px;
+        height: 3px;
+        border-radius: 2px;
+        background: #fff;
+    }
+    .nav-toggle-bar{
+        top: 50%;
+        left: 50%;
+        margin: -1.5px 0 0 -12px;
+        transition: background-color .2s;
+    }
+    .nav-toggle-bar::before,
+    .nav-toggle-bar::after{
+        content: "";
+        left: 0;
+        transition: top .25s, transform .25s;
+    }
+    .nav-toggle-bar::before{ top: -8px; }
+    .nav-toggle-bar::after{  top:  8px; }
+
+    /* 開いたら「×」に */
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar{
+        background: transparent;
+    }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar::before{
+        top: 0;
+        transform: rotate(45deg);
+    }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar::after{
+        top: 0;
+        transform: rotate(-45deg);
+    }
+
+    /* メニュー本体：ヘッダーの下に降りてくる */
+    .header-nav{
+        position: fixed;             /* header-list の overflow:hidden に切られない */
+        top: var(--header-h);
+        left: 0;
+        right: 0;
+        margin: 0;
+        background: #45B035;
+        border-bottom: 4px solid #e02020;
+        box-shadow: 0 8px 12px rgba(0, 0, 0, .25);
+
+        visibility: hidden;          /* 閉じている間はTabキーでも辿れない */
+        opacity: 0;
+        transform: translateY(-8px);
+        transition: opacity .2s, transform .2s, visibility 0s .2s;
+    }
+    .header-nav.is-open{
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition-delay: 0s;
+    }
+    .header-nav-list{
+        flex-direction: column;
+        gap: 0;
+    }
+    .header-nav-list li + li{
+        border-top: 1px solid rgba(255, 255, 255, .35);
+    }
+    .header-nav-list a{
+        display: block;
+        padding: 14px 20px;          /* タップしやすい高さ */
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: reduce){
+    .header-nav,
+    .nav-toggle-bar::before,
+    .nav-toggle-bar::after{
+        transition: none;
+    }
+}
