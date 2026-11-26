@@ -1,3 +1,15 @@
+// 古いブラウザ(roundRect未対応)向けの代替実装
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) {
+    const rr = Math.max(0, Math.min(Array.isArray(r) ? r[0] : r, w / 2, h / 2));
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+  };
+}
 // ==========================================
 // 1. 定数・難易度設定・ユーティリティ・背景・スコア保存
 // ==========================================
@@ -273,6 +285,203 @@ class ScoreStorage {
 }
 
 // ==========================================
+// 1.5 Web Audio API 効果音クラス（サイン波・三角波のみ）
+// ==========================================
+class SoundEffects {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.isMuted = false;
+    this.lastPlayedAt = {
+      catch: 0,
+      error: 0,
+      success: 0,
+    };
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.28;
+      this.masterGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  _canPlay() {
+    return Boolean(this.ctx && this.masterGain && !this.isMuted && this.ctx.state === 'running');
+  }
+
+  _playTone({ type, freq, endFreq = null, startTime, duration, peakGain }) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration);
+    }
+
+    const attack = Math.min(0.012, duration * 0.2);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  // ① 仕分け成功：ベル音（サイン波）＋木琴風の音（三角波）
+  playSuccess() {
+    this.unlock();
+    if (!this._canPlay()) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastPlayedAt.success < 60) return;
+    this.lastPlayedAt.success = nowMs;
+
+    const t = this.ctx.currentTime;
+    const notes = [
+      { freq: 1046.5, offset: 0.0, dur: 0.22 },    // C6
+      { freq: 1318.51, offset: 0.075, dur: 0.30 }, // E6
+    ];
+
+    for (const n of notes) {
+      this._playTone({
+        type: 'sine',
+        freq: n.freq,
+        startTime: t + n.offset,
+        duration: n.dur,
+        peakGain: 0.45,
+      });
+      this._playTone({
+        type: 'triangle',
+        freq: n.freq,
+        startTime: t + n.offset,
+        duration: n.dur * 0.65,
+        peakGain: 0.35,
+      });
+    }
+  }
+
+  // ② 仕分けミス：低音の木琴風の音（三角波）＋低音ベル（サイン波）
+  playError() {
+    this.unlock();
+    if (!this._canPlay()) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastPlayedAt.error < 140) return;
+    this.lastPlayedAt.error = nowMs;
+
+    const t = this.ctx.currentTime;
+    const freq = 196.0;
+    const endFreq = 155.56;
+    const dur = 0.26;
+
+    this._playTone({
+      type: 'triangle',
+      freq,
+      endFreq,
+      startTime: t,
+      duration: dur,
+      peakGain: 0.5,
+    });
+    this._playTone({
+      type: 'sine',
+      freq,
+      endFreq,
+      startTime: t,
+      duration: dur * 1.1,
+      peakGain: 0.35,
+    });
+  }
+
+  // ③ 操作・キャッチ：短い木琴風の音（三角波）
+  playCatch() {
+    this.unlock();
+    if (!this._canPlay()) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastPlayedAt.catch < 70) return;
+    this.lastPlayedAt.catch = nowMs;
+
+    const t = this.ctx.currentTime;
+    this._playTone({
+      type: 'triangle',
+      freq: 783.99, // G5
+      endFreq: 880.0, // A5
+      startTime: t,
+      duration: 0.065,
+      peakGain: 0.3,
+    });
+  }
+
+  // ④ ゲーム開始：3音の上昇するベル音（サイン波）
+  playStart() {
+    this.unlock();
+    if (!this._canPlay()) return;
+
+    const t = this.ctx.currentTime;
+    const freqs = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
+    const step = 0.11;
+
+    freqs.forEach((freq, idx) => {
+      this._playTone({
+        type: 'sine',
+        freq,
+        startTime: t + idx * step,
+        duration: idx === freqs.length - 1 ? 0.36 : 0.16,
+        peakGain: 0.5,
+      });
+    });
+  }
+
+  // ⑤ ゲーム終了：3音の下降するベル音（サイン波＋三角波）
+  playGameOver() {
+    this.unlock();
+    if (!this._canPlay()) return;
+
+    const t = this.ctx.currentTime;
+    const freqs = [783.99, 659.25, 523.25]; // G5 -> E5 -> C5
+    const step = 0.16;
+
+    freqs.forEach((freq, idx) => {
+      const start = t + idx * step;
+      const dur = idx === freqs.length - 1 ? 0.55 : 0.22;
+
+      this._playTone({
+        type: 'sine',
+        freq,
+        startTime: start,
+        duration: dur,
+        peakGain: 0.45,
+      });
+      this._playTone({
+        type: 'triangle',
+        freq,
+        startTime: start,
+        duration: dur * 0.7,
+        peakGain: 0.25,
+      });
+    });
+  }
+}
+
+// ==========================================
 // 2. 画像設定・ImageLoaderクラス
 // ==========================================
 const IMAGE_CONFIG = {
@@ -515,7 +724,7 @@ class EffectManager {
     this.texts = this.texts.filter((t) => t.life > 0);
   }
 
-  draw(ctx) {
+  draw(ctx, boost = 1) {
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -529,7 +738,7 @@ class EffectManager {
     for (const t of this.texts) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = `bold ${Math.round(18 * boost)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.strokeStyle = '#0b132b';
@@ -798,7 +1007,6 @@ class SpecialItem extends FallingItem {
     ctx.save();
     ctx.translate(this.x, this.y);
 
-    // 1. 脈動する外周リング
     const pulse = (now * 1.6) % 1;
     const ringRadius = this.radius * (1.05 + pulse * 0.45);
     ctx.save();
@@ -810,7 +1018,6 @@ class SpecialItem extends FallingItem {
     ctx.stroke();
     ctx.restore();
 
-    // 2. 光のバックグラウンドグロー
     ctx.save();
     const grad = ctx.createRadialGradient(0, 0, this.radius * 0.2, 0, 0, this.radius * 1.45);
     grad.addColorStop(0, palette.glow);
@@ -821,7 +1028,6 @@ class SpecialItem extends FallingItem {
     ctx.fill();
     ctx.restore();
 
-    // 3. 周囲を回るキラキラ光点
     const sparkCount = 4;
     const orbitRadius = this.radius * 1.22;
     for (let i = 0; i < sparkCount; i++) {
@@ -847,7 +1053,6 @@ class SpecialItem extends FallingItem {
       ctx.restore();
     }
 
-    // 4. 本体（画像またはフォールバック）
     ctx.save();
     ctx.rotate(Math.sin(this.rotation) * 0.14);
     const drawn = images?.draw(ctx, `item_${this.kind}`, 0, 0);
@@ -1086,7 +1291,6 @@ class SantaSleigh {
     this.spawnTimer = 0.6;
     this.timeScale = 1.0;
 
-    // 偏り・連番防止用の履歴カウンタ
     this.consecutiveTrash = 0;
     this.itemsSinceSpecial = DIFFICULTY_CONFIG.minItemsBetweenSpecial;
   }
@@ -1292,7 +1496,6 @@ class TitleScene extends Scene {
     this.howToButton = { x: 185, y: 430, width: 200, height: 50 };
     this.rankingButton = { x: 415, y: 430, width: 200, height: 50 };
 
-    // 説明スライドモーダル状態
     this.isHowToOpen = false;
     this.slideIndex = 0;
 
@@ -1396,7 +1599,7 @@ class TitleScene extends Scene {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('サンタ・デリバリーキング', GAME_WIDTH / 2, 165);
+    ctx.fillText('クリスマス・デリバリーキング', GAME_WIDTH / 2, 165);
 
     ctx.fillStyle = '#e0fbfc';
     ctx.font = '16px sans-serif';
@@ -1447,7 +1650,7 @@ class TitleScene extends Scene {
     ctx.stroke();
 
     ctx.fillStyle = '#f8f9fa';
-    ctx.font = '18px sans-serif';
+    ctx.font = `${Math.round(18 * Math.min(1.3, this.app.uiBoost || 1))}px sans-serif`;
     slide.lines.forEach((line, i) => {
       ctx.fillText(line, GAME_WIDTH / 2, panelY + 132 + i * 38);
     });
@@ -1516,6 +1719,9 @@ class PlayScene extends Scene {
       h.applyImageHitbox(this.app.images);
       h.rollRequests(1, DIFFICULTY_CONFIG.baseSleepGauge);
     });
+
+    // ④ ゲーム開始効果音
+    this.app.sfx?.playStart();
   }
 
   exit() {
@@ -1577,6 +1783,8 @@ class PlayScene extends Scene {
     this.timeLeft = Math.max(0, this.timeLeft - 3);
     this.effects.spawnBurst(x, y, '#ef476f', 12);
     this.effects.spawnText(x, y - 20, label, '#ef476f');
+    // ② 仕分けミス効果音
+    this.app.sfx?.playError();
   }
 
   onPresentMissed(present) {
@@ -1605,6 +1813,8 @@ class PlayScene extends Scene {
       return;
     }
 
+    // ① 仕分け成功効果音
+    this.app.sfx?.playSuccess();
     this.effects.spawnBurst(house.chimneyX, house.chimneyY, '#06d6a0', 14);
     this.addComboAndScore(100, house.chimneyX, house.chimneyY);
 
@@ -1618,14 +1828,28 @@ class PlayScene extends Scene {
   }
 
   onPointerDown(pos, event) {
+    this.app.sfx?.unlock();
+
+    const rect = this.app.canvas.getBoundingClientRect();
+    const logicalPerPx = rect.width > 0 ? GAME_WIDTH / rect.width : 1;
+    const isTouch = event?.pointerType === 'touch';
+
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
       if (!item.isActive) continue;
 
-      if (item.containsPoint(pos.x, pos.y)) {
+      const padding = isTouch
+        ? Math.min(40, Math.max(10, 24 * logicalPerPx - item.radius))
+        : 10;
+
+      if (item.containsPoint(pos.x, pos.y, padding)) {
         if (item instanceof SpecialItem) {
+          // ③ 操作・キャッチ効果音（特別アイテムタップ）
+          this.app.sfx?.playCatch();
           item.activate(this);
         } else if (item.isDraggable) {
+          // ③ 操作・キャッチ効果音（アイテム掴み）
+          this.app.sfx?.playCatch();
           this.draggedItem = item;
           this.activePointerId = event.pointerId;
           item.startDrag(pos.x, pos.y);
@@ -1684,6 +1908,8 @@ class PlayScene extends Scene {
 
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
+      // ⑤ ゲーム終了効果音
+      this.app.sfx?.playGameOver();
       this.app.changeScene(new ResultScene(this.app, this.score, this.maxCombo));
       return;
     }
@@ -1709,7 +1935,6 @@ class PlayScene extends Scene {
       if (!item.isActive) continue;
       item.update(dt, this.timeScale);
 
-      // ドラッグ中は地面接触・煙突侵入による消滅を無効化
       if (item.isDragging) continue;
 
       if (item instanceof TrashItem) {
@@ -1756,29 +1981,33 @@ class PlayScene extends Scene {
       this.draggedItem.draw(ctx, images);
     }
 
-    this.effects.draw(ctx);
+    this.effects.draw(ctx, this.app.uiBoost);
     this.drawHud(ctx);
   }
 
   drawHud(ctx) {
+    const b = this.app.uiBoost || 1;
+    const barH = Math.round(42 * b);
+    const midY = barH / 2;
+
     ctx.save();
     ctx.fillStyle = 'rgba(11, 19, 43, 0.72)';
-    ctx.fillRect(0, 0, GAME_WIDTH, 42);
+    ctx.fillRect(0, 0, GAME_WIDTH, barH);
 
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = `bold ${Math.round(18 * b)}px sans-serif`;
     ctx.textBaseline = 'middle';
 
     ctx.textAlign = 'left';
     ctx.fillStyle = this.timeLeft <= 10 ? '#ef476f' : '#ffffff';
-    ctx.fillText(`残り時間: ${Math.ceil(this.timeLeft)}秒`, 18, 21);
+    ctx.fillText(`残り時間: ${Math.ceil(this.timeLeft)}秒`, 18, midY);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd166';
-    ctx.fillText(`SCORE: ${this.score}`, GAME_WIDTH / 2, 21);
+    ctx.fillText(`SCORE: ${this.score}`, GAME_WIDTH / 2, midY);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#06d6a0';
-    ctx.fillText(`COMBO: ${this.combo} (x${this.multiplier.toFixed(2)})`, GAME_WIDTH - 18, 21);
+    ctx.fillText(`COMBO: ${this.combo} (x${this.multiplier.toFixed(2)})`, GAME_WIDTH - 18, midY);
     ctx.restore();
   }
 }
@@ -1983,11 +2212,13 @@ class GameApp {
 
     this.imageConfig = imageConfig;
     this.images = new ImageLoader(this.imageConfig);
+    this.sfx = new SoundEffects();
 
     this.isRunning = false;
     this.lastTime = 0;
     this.currentScene = null;
 
+    this.uiBoost = 1;
     this.loop = this.loop.bind(this);
     this.syncCanvasResolution = this.syncCanvasResolution.bind(this);
     this.bindPointerEvents();
@@ -2000,6 +2231,9 @@ class GameApp {
 
     const displayW = rect.width > 0 ? rect.width : this.logicalWidth;
     const displayH = rect.height > 0 ? rect.height : this.logicalHeight;
+
+    const displayScale = displayW / this.logicalWidth;
+    this.uiBoost = Math.min(1.4, Math.max(1, 0.66 / displayScale));
 
     const targetW = Math.max(this.logicalWidth, Math.round(displayW * dpr));
     const targetH = Math.max(this.logicalHeight, Math.round(displayH * dpr));
@@ -2044,7 +2278,11 @@ class GameApp {
   }
 
   start() {
-    if (this.isRunning) return;
+    this.sfx.unlock();
+    if (this.isRunning) {
+      this.syncCanvasResolution();
+      return;
+    }
     if (!this.currentScene) {
       this.changeScene(new TitleScene(this));
     }
@@ -2060,6 +2298,7 @@ class GameApp {
 
   resetToTitle() {
     this.stop();
+    this.sfx.suspend();
     this.changeScene(new TitleScene(this));
   }
 
@@ -2079,6 +2318,7 @@ class GameApp {
   bindPointerEvents() {
     this.canvas.addEventListener('pointerdown', (e) => {
       if (!this.isRunning) return;
+      this.sfx.unlock();
       const pos = getCanvasPos(e.clientX, e.clientY, this.canvas);
       this.currentScene?.onPointerDown?.(pos, e);
     });
@@ -2148,11 +2388,19 @@ closeBtn?.addEventListener('click', () => {
   overlay?.classList.add('hidden');
 });
 
-fullscreenBtn?.addEventListener('click', () => {
-  if (!document.fullscreenElement) {
-    gameContainer?.requestFullscreen?.().catch((err) => console.error(err));
-  } else {
-    document.exitFullscreen?.().catch((err) => console.error(err));
+if (fullscreenBtn && !(document.fullscreenEnabled && gameContainer?.requestFullscreen)) {
+  fullscreenBtn.hidden = true;
+}
+
+fullscreenBtn?.addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await gameContainer?.requestFullscreen?.();
+    } else {
+      await document.exitFullscreen?.();
+    }
+  } catch (err) {
+    console.error(err);
   }
 });
 

@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
     <script src="main-visual.js" defer></script>
     <script src="game.js" defer></script>
+    <script src="header-menu.js" defer></script>
 </head>
 <body>
     <header>
@@ -18,13 +19,17 @@
                 <img src="images/top-images/bell.png" alt="" class="header-logo">
                 <h1>合同クリスマス会</h1>
             </div>
-            <nav class="header-nav">
+            <nav class="header-nav" id="header-nav" aria-label="メインメニュー">
                 <ul class="header-nav-list">
                   <li><a href="#">ホーム</a></li>
                   <li><a href="#event-detail">タイムテーブル・日時</a></li>
                   <li><a href="#game-section">ゲーム</a></li>
                 </ul>
             </nav>
+            <button type="button" class="nav-toggle" id="nav-toggle"
+                    aria-expanded="false" aria-controls="header-nav" aria-label="メニューを開く">
+                <span class="nav-toggle-bar"></span>
+            </button>
         </div>
         
     </header>
@@ -92,10 +97,10 @@
                     <dd>開会式</dd>
 
                     <dt>10:30〜</dt>
-                    <dd>〇〇〇〇企画</dd>
+                    <dd>ボードゲーム</dd>
 
-                    <dt>11:20〜</dt>
-                    <dd>〇〇〇〇企画</dd>
+                    <dt>11:10〜</dt>
+                    <dd>イラストゲーム</dd>
 
                     <dt>12:00〜</dt>
                     <dd>昼食</dd>
@@ -140,7 +145,7 @@
     <div id="game-overlay" class="hidden">
         <div id="game-container">
             <div id="game-header">
-                <span id="game-title">サンタ・デリバリーキング</span>
+                <span id="game-title">クリスマス・デリバリーキング</span>
                 <div>
                     <button id="fullscreen-btn" type="button" title="フルスクリーン" aria-label="フルスクリーン">⛶</button>
                     <button id="close-btn" type="button" title="閉じる" aria-label="閉じる">✕</button>
@@ -149,6 +154,7 @@
             <div id="canvas-wrapper">
                 <canvas id="game-canvas" width="800" height="600"></canvas>
             </div>
+            <p class="rotate-hint">📱 横向きにすると遊びやすくなります</p> 
         </div>
     </div>
 </body>
