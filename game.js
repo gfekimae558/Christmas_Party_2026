@@ -237,8 +237,11 @@ function drawWinterBackdropDetails(ctx) {
   }
 }
 
+// ★ここにGASのウェブアプリURLを貼り付けてください（空文字の間はlocalStorageで動作します）
+const RANKING_API_URL = 'https://script.google.com/macros/s/AKfycbx6mX7DbCPfV1T9XwCJV3dcksRUYLbIzhoyKvXJir2G1cXzacJfojI85c2sMlp-1wRIaA/exec';
+
 class ScoreStorage {
-  static load() {
+  static loadLocal() {
     try {
       const raw = localStorage.getItem(SCORE_STORAGE_KEY);
       if (!raw) return [];
@@ -253,34 +256,94 @@ class ScoreStorage {
     }
   }
 
-  static save(score, maxCombo) {
-    const scores = this.load();
+  static saveLocal(entry) {
+    const scores = this.loadLocal();
+    const next = [...scores, entry]
+      .sort((a, b) => b.score - a.score || b.maxCombo - a.maxCombo)
+      .slice(0, 5);
+    const rank = next.findIndex((item) => item.id === entry.id);
+    try {
+      localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.warn('ローカル保存に失敗しました:', e);
+    }
+    return {
+      rank: rank === -1 ? null : rank + 1,
+      topScores: next,
+    };
+  }
+
+  static async load() {
+    if (!RANKING_API_URL) {
+      return this.loadLocal();
+    }
+    try {
+      const res = await fetch(RANKING_API_URL);
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.topScores)) {
+        return data.topScores;
+      }
+    } catch (e) {
+      console.warn('スプレッドシートのランキング取得に失敗したためローカル表示へ切り替えます:', e);
+    }
+    return this.loadLocal();
+  }
+
+  static async save(name, score, maxCombo) {
+    const cleanName = String(name ?? '').trim().slice(0, 12) || 'ゲスト';
     const now = new Date();
     const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     const entry = {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
       score,
       maxCombo,
       date: dateStr,
     };
 
-    const next = [...scores, entry]
-      .sort((a, b) => b.score - a.score || b.maxCombo - a.maxCombo)
-      .slice(0, 5);
+    const localResult = this.saveLocal(entry);
 
-    const rank = next.findIndex((item) => item.id === entry.id);
+    if (!RANKING_API_URL) {
+      return localResult;
+    }
 
     try {
-      localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(next));
+      const res = await fetch(RANKING_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(entry),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        const resolvedName = data.registeredName || cleanName;
+        return {
+          ok: true,
+          rank: data.rank ?? null,
+          registeredName: resolvedName,
+          entryId: entry.id,
+          topScores: Array.isArray(data.topScores) ? data.topScores : localResult.topScores,
+        };
+      }
+      if (data?.code === 'DUPLICATE_NAME') {
+        return {
+          ok: false,
+          code: 'DUPLICATE_NAME',
+          error: data.error || 'その名前はすでに使われています。',
+        };
+      }
     } catch (e) {
-      console.warn('スコア保存に失敗しました:', e);
+      console.warn('スプレッドシートへのスコア送信に失敗しました:', e);
     }
 
     return {
-      rank: rank === -1 ? null : rank + 1,
-      topScores: next,
+      ok: true,
+      ...localResult,
+      registeredName: cleanName,
+      entryId: entry.id,
     };
+
+    return localResult;
   }
 }
 
@@ -2013,50 +2076,142 @@ class PlayScene extends Scene {
 }
 
 class ResultScene extends Scene {
-  constructor(app, score = 0, maxCombo = 0, options = {}) {
+  constructor(app, score = 0, maxCombo = 0) {
     super(app);
     this.score = score;
     this.maxCombo = maxCombo;
-    this.rank = options.rank ?? null;
-    this.alreadySaved = Boolean(options.alreadySaved);
+    this.isSaving = false;
 
-    this.retryButton = { x: 110, y: 400, width: 180, height: 58 };
-    this.rankingButton = { x: 310, y: 400, width: 180, height: 58 };
-    this.titleButton = { x: 510, y: 400, width: 180, height: 58 };
+    this.handleRegister = this.handleRegister.bind(this);
+    this.handleSkip = this.handleSkip.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
   }
 
   enter() {
-    if (!this.alreadySaved) {
-      const saved = ScoreStorage.save(this.score, this.maxCombo);
-      this.rank = saved.rank;
-      this.alreadySaved = true;
+    const box = document.getElementById('nickname-overlay');
+    const skipWrap = document.querySelector('.nickname-skip-wrap');
+    const input = document.getElementById('nickname-input');
+    const registerBtn = document.getElementById('register-score-btn');
+    const skipBtn = document.getElementById('skip-score-btn');
+
+    if (box && skipWrap && input && registerBtn && skipBtn) {
+      box.classList.remove('hidden');
+      skipWrap.classList.remove('hidden');
+      input.value = '';
+      input.disabled = false;
+      registerBtn.disabled = false;
+      registerBtn.textContent = '登録する';
+      skipBtn.disabled = false;
+      skipBtn.textContent = 'スキップ';
+
+      registerBtn.removeEventListener('click', this.handleRegister);
+      skipBtn.removeEventListener('click', this.handleSkip);
+      input.removeEventListener('keydown', this.handleKeyDown);
+
+      registerBtn.addEventListener('click', this.handleRegister);
+      skipBtn.addEventListener('click', this.handleSkip);
+      input.addEventListener('keydown', this.handleKeyDown);
     }
   }
 
-  onPointerDown(pos) {
-    if (isPointInRect(pos, this.retryButton)) {
-      this.app.changeScene(new PlayScene(this.app));
-      return;
+  exit() {
+    const box = document.getElementById('nickname-overlay');
+    const skipWrap = document.querySelector('.nickname-skip-wrap');
+    const input = document.getElementById('nickname-input');
+    const registerBtn = document.getElementById('register-score-btn');
+    const skipBtn = document.getElementById('skip-score-btn');
+
+    box?.classList.add('hidden');
+    skipWrap?.classList.add('hidden');
+    registerBtn?.removeEventListener('click', this.handleRegister);
+    skipBtn?.removeEventListener('click', this.handleSkip);
+    input?.removeEventListener('keydown', this.handleKeyDown);
+  }
+
+  handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      this.handleRegister();
+    }
+  }
+
+  async handleRegister() {
+    const input = document.getElementById('nickname-input');
+    const rawName = (input?.value ?? '').trim().slice(0, 12);
+    const hasInput = Boolean(rawName);
+    const finalName = rawName || 'ゲスト';
+    await this.submitAndGoRanking(finalName, hasInput);
+  }
+
+  async handleSkip() {
+    await this.submitAndGoRanking('ゲスト', false);
+  }
+
+  async submitAndGoRanking(finalName, isExplicitName = true) {
+    if (this.isSaving) return;
+
+    const input = document.getElementById('nickname-input');
+    const registerBtn = document.getElementById('register-score-btn');
+    const skipBtn = document.getElementById('skip-score-btn');
+
+    this.isSaving = true;
+    if (input) input.disabled = true;
+    if (registerBtn) {
+      registerBtn.disabled = true;
+      registerBtn.textContent = '送信中...';
+    }
+    if (skipBtn) {
+      skipBtn.disabled = true;
     }
 
-    if (isPointInRect(pos, this.rankingButton)) {
+    try {
+      const saved = await ScoreStorage.save(finalName, this.score, this.maxCombo);
+
+      if (isExplicitName && saved && saved.ok === false && saved.code === 'DUPLICATE_NAME') {
+        alert(saved.error || 'その名前はすでに使われています。別の名前を入力してください。');
+        if (input) {
+          input.disabled = false;
+          input.focus();
+        }
+        if (registerBtn) {
+          registerBtn.disabled = false;
+          registerBtn.textContent = '登録する';
+        }
+        if (skipBtn) {
+          skipBtn.disabled = false;
+        }
+        this.isSaving = false;
+        return;
+      }
+
+      const displayName = saved.registeredName || finalName;
+
+      const currentEntry = {
+        id: saved.entryId ?? `local_${Date.now()}`,
+        name: displayName,
+        score: this.score,
+        maxCombo: this.maxCombo,
+      };
+
       this.app.changeScene(
         new RankingScene(this.app, {
           highlightScore: this.score,
-          highlightRank: this.rank,
-          returnLabel: 'リザルトへ戻る',
-          onReturn: () =>
-            new ResultScene(this.app, this.score, this.maxCombo, {
-              rank: this.rank,
-              alreadySaved: true,
-            }),
+          highlightRank: saved.rank,
+          currentEntry,
+          showActionButtons: true,
         })
       );
-      return;
-    }
-
-    if (isPointInRect(pos, this.titleButton)) {
-      this.app.changeScene(new TitleScene(this.app));
+    } catch (err) {
+      console.error('スコア登録中にエラーが発生しました:', err);
+      if (input) input.disabled = false;
+      if (registerBtn) {
+        registerBtn.disabled = false;
+        registerBtn.textContent = '登録する';
+      }
+      if (skipBtn) {
+        skipBtn.disabled = false;
+      }
+      this.isSaving = false;
     }
   }
 
@@ -2073,25 +2228,15 @@ class ResultScene extends Scene {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 38px sans-serif';
-    ctx.fillText('タイムアップ！', GAME_WIDTH / 2, 130);
-
-    if (this.rank !== null) {
-      ctx.fillStyle = '#ff9f1c';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(`NEW RECORD!  ${this.rank}位ランクイン！`, GAME_WIDTH / 2, 185);
-    }
+    ctx.fillText('タイムアップ！', GAME_WIDTH / 2, 92);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 28px sans-serif';
-    ctx.fillText(`最終スコア: ${this.score}`, GAME_WIDTH / 2, 245);
+    ctx.fillText(`最終スコア: ${this.score}`, GAME_WIDTH / 2, 150);
 
     ctx.fillStyle = '#06d6a0';
-    ctx.font = '22px sans-serif';
-    ctx.fillText(`最大コンボ: ${this.maxCombo}`, GAME_WIDTH / 2, 295);
-
-    drawUiButton(ctx, this.retryButton, 'もう一度遊ぶ', '#06d6a0', '#0b132b', 19, 10);
-    drawUiButton(ctx, this.rankingButton, 'ランキング', '#48cae4', '#0b132b', 19, 10);
-    drawUiButton(ctx, this.titleButton, 'タイトルへ', '#e0fbfc', '#0b132b', 19, 10);
+    ctx.font = '21px sans-serif';
+    ctx.fillText(`最大コンボ: ${this.maxCombo}`, GAME_WIDTH / 2, 190);
 
     ctx.restore();
   }
@@ -2103,14 +2248,106 @@ class RankingScene extends Scene {
     this.returnLabel = options.returnLabel || '戻る';
     this.onReturn = options.onReturn || (() => new TitleScene(this.app));
     this.highlightRank = options.highlightRank ?? null;
+    this.currentEntry = options.currentEntry ?? null;
+    this.showActionButtons = Boolean(options.showActionButtons);
 
-    this.backButton = { x: 280, y: 485, width: 240, height: 54 };
+    this.retryButton = { x: 180, y: 500, width: 200, height: 50 };
+    this.titleButton = { x: 420, y: 500, width: 200, height: 50 };
+    this.singleBackButton = { x: 280, y: 500, width: 240, height: 50 };
+
     this.snowfall = new SnowfallManager(30);
-    this.topScores = [];
+    this.displayRows = [];
+    this.isLoading = true;
   }
 
-  enter() {
-    this.topScores = ScoreStorage.load();
+  async enter() {
+    this.isLoading = true;
+    const top5 = await ScoreStorage.load();
+    this.displayRows = this.buildDisplayRows(top5);
+    this.isLoading = false;
+  }
+
+  buildDisplayRows(top5) {
+    if (!this.currentEntry) {
+      return top5.slice(0, 5).map((entry, idx) => ({
+        rankLabel: `${idx + 1}位`,
+        name: entry.name || 'ゲスト',
+        score: entry.score,
+        isCurrent: false,
+        isOutOfRank: false,
+      }));
+    }
+
+    const baseTop5 = top5.slice(0, 5);
+    const matchedIdx = baseTop5.findIndex(
+      (item) =>
+        (this.currentEntry.id && item.id === this.currentEntry.id) ||
+        (item.name === this.currentEntry.name &&
+          item.score === this.currentEntry.score &&
+          item.maxCombo === this.currentEntry.maxCombo)
+    );
+
+    if (matchedIdx !== -1) {
+      const rows = baseTop5.map((entry, idx) => ({
+        rankLabel: `${idx + 1}位`,
+        name: entry.name || 'ゲスト',
+        score: entry.score,
+        isCurrent: idx === matchedIdx,
+        isOutOfRank: false,
+      }));
+
+      if (top5.length > 5) {
+        const sixth = top5[5];
+        rows.push({
+          rankLabel: '6位',
+          name: sixth.name || 'ゲスト',
+          score: sixth.score,
+          isCurrent: false,
+          isOutOfRank: false,
+        });
+      }
+      return rows.slice(0, 6);
+    }
+
+    const insertIdx = baseTop5.findIndex(
+      (item) =>
+        this.currentEntry.score > item.score ||
+        (this.currentEntry.score === item.score &&
+          (this.currentEntry.maxCombo || 0) > (item.maxCombo || 0))
+    );
+
+    if (insertIdx !== -1) {
+      const combined = [...baseTop5];
+      combined.splice(insertIdx, 0, {
+        ...this.currentEntry,
+        isCurrent: true,
+      });
+      return combined.slice(0, 6).map((entry, idx) => ({
+        rankLabel: `${idx + 1}位`,
+        name: entry.name || 'ゲスト',
+        score: entry.score,
+        isCurrent: Boolean(entry.isCurrent),
+        isOutOfRank: false,
+      }));
+    }
+
+    const topFiveRows = baseTop5.map((entry, idx) => ({
+      rankLabel: `${idx + 1}位`,
+      name: entry.name || 'ゲスト',
+      score: entry.score,
+      isCurrent: false,
+      isOutOfRank: false,
+    }));
+
+    topFiveRows.push({
+      rankLabel: 'ランク外',
+      name: this.currentEntry.name || 'ゲスト',
+      score: this.currentEntry.score,
+      isCurrent: true,
+      isOutOfRank: true,
+    });
+
+    return topFiveRows;
   }
 
   update(dt) {
@@ -2118,7 +2355,16 @@ class RankingScene extends Scene {
   }
 
   onPointerDown(pos) {
-    if (isPointInRect(pos, this.backButton)) {
+    if (this.showActionButtons) {
+      if (isPointInRect(pos, this.retryButton)) {
+        this.app.changeScene(new PlayScene(this.app));
+        return;
+      }
+      if (isPointInRect(pos, this.titleButton)) {
+        this.app.changeScene(new TitleScene(this.app));
+        return;
+      }
+    } else if (isPointInRect(pos, this.singleBackButton)) {
       this.app.changeScene(this.onReturn());
     }
   }
@@ -2136,15 +2382,15 @@ class RankingScene extends Scene {
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = '#ffd166';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('ハイスコアランキング (TOP 5)', GAME_WIDTH / 2, 72);
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText('ハイスコアランキング (TOP 5)', GAME_WIDTH / 2, 62);
 
-    const panelX = 130;
-    const panelY = 115;
-    const panelW = 540;
-    const panelH = 340;
+    const panelX = 110;
+    const panelY = 96;
+    const panelW = 580;
+    const panelH = 386;
 
-    ctx.fillStyle = 'rgba(20, 33, 61, 0.88)';
+    ctx.fillStyle = 'rgba(20, 33, 61, 0.9)';
     ctx.beginPath();
     ctx.roundRect(panelX, panelY, panelW, panelH, 16);
     ctx.fill();
@@ -2152,48 +2398,74 @@ class RankingScene extends Scene {
     ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
     ctx.stroke();
 
-    if (this.topScores.length === 0) {
+    if (this.isLoading) {
+      ctx.fillStyle = '#e0fbfc';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('ランキングを読み込み中...', GAME_WIDTH / 2, panelY + panelH / 2);
+    } else if (this.displayRows.length === 0) {
       ctx.fillStyle = '#ced4da';
       ctx.font = '20px sans-serif';
       ctx.fillText('まだスコア記録がありません', GAME_WIDTH / 2, panelY + panelH / 2);
     } else {
       const rankColors = ['#ffd166', '#e0fbfc', '#f4a261', '#adb5bd', '#adb5bd'];
 
-      this.topScores.forEach((entry, idx) => {
-        const rankNum = idx + 1;
-        const rowY = panelY + 46 + idx * 60;
-        const isHighlighted = this.highlightRank === rankNum;
+      this.displayRows.forEach((row, idx) => {
+        const rowY = panelY + 34 + idx * 58;
 
-        ctx.fillStyle = isHighlighted
-          ? 'rgba(255, 209, 102, 0.22)'
-          : 'rgba(255, 255, 255, 0.07)';
+        let bgColor = 'rgba(255, 255, 255, 0.07)';
+        let borderColor = null;
+        let rankTextColor = rankColors[idx] || '#adb5bd';
+        let nameTextColor = '#ffd166';
+        let scoreTextColor = '#ffffff';
+
+        if (row.isCurrent && !row.isOutOfRank) {
+          bgColor = 'rgba(6, 214, 160, 0.24)';
+          borderColor = '#06d6a0';
+          rankTextColor = '#06d6a0';
+          nameTextColor = '#ffffff';
+          scoreTextColor = '#06d6a0';
+        } else if (row.isOutOfRank) {
+          bgColor = 'rgba(239, 71, 111, 0.18)';
+          borderColor = '#ef476f';
+          rankTextColor = '#ff758f';
+          nameTextColor = '#f8f9fa';
+          scoreTextColor = '#ff758f';
+        }
+
+        ctx.fillStyle = bgColor;
         ctx.beginPath();
-        ctx.roundRect(panelX + 26, rowY - 22, panelW - 52, 46, 10);
+        ctx.roundRect(panelX + 22, rowY - 21, panelW - 44, 44, 10);
         ctx.fill();
 
-        if (isHighlighted) {
+        if (borderColor) {
           ctx.lineWidth = 2;
-          ctx.strokeStyle = '#ffd166';
+          ctx.strokeStyle = borderColor;
           ctx.stroke();
         }
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = rankColors[idx] || '#ffffff';
-        ctx.font = 'bold 21px sans-serif';
-        ctx.fillText(`${rankNum}位`, panelX + 46, rowY);
+        ctx.fillStyle = rankTextColor;
+        ctx.font = row.isOutOfRank ? 'bold 17px sans-serif' : 'bold 20px sans-serif';
+        ctx.fillText(row.rankLabel, panelX + 36, rowY);
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 21px sans-serif';
-        ctx.fillText(`${entry.score} pt`, panelX + 125, rowY);
+        ctx.fillStyle = nameTextColor;
+        ctx.font = 'bold 19px sans-serif';
+        ctx.fillText(row.name, panelX + 125, rowY, 240);
 
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#06d6a0';
-        ctx.font = '15px sans-serif';
-        ctx.fillText(`MAX ${entry.maxCombo}コンボ  (${entry.date})`, panelX + panelW - 44, rowY);
+        ctx.fillStyle = scoreTextColor;
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`${row.score} pt`, panelX + panelW - 36, rowY);
       });
     }
 
-    drawUiButton(ctx, this.backButton, this.returnLabel, '#ffd166', '#0b132b', 20, 12);
+    if (this.showActionButtons) {
+      drawUiButton(ctx, this.retryButton, 'もう一度遊ぶ', '#06d6a0', '#0b132b', 19, 10);
+      drawUiButton(ctx, this.titleButton, 'タイトルへ', '#e0fbfc', '#0b132b', 19, 10);
+    } else {
+      drawUiButton(ctx, this.singleBackButton, this.returnLabel, '#ffd166', '#0b132b', 19, 12);
+    }
+
     ctx.restore();
   }
 }

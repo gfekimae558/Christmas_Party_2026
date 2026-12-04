@@ -742,10 +742,9 @@ footer::after {   /* 右下 */
 
 /* Canvasラッパー（通常時） */
 #canvas-wrapper {
+  position: relative;
   width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -757,12 +756,110 @@ footer::after {   /* 右下 */
   height: auto;
   max-height: none;                        /* ★変更 */
   aspect-ratio: 4 / 3;
-  /* object-fit: contain; は削除 */
   display: block;
+  margin: 0 auto;
   touch-action: none;
   box-sizing: border-box;
 }
 
+/* リザルト画面のニックネーム入力UI（黄色の枠） */
+#nickname-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86%, 380px);
+  background: rgba(20, 33, 61, 0.94);
+  border: 2px solid #ffd166;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 15;
+  box-sizing: border-box;
+}
+#nickname-overlay label {
+  color: #e0fbfc;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#nickname-overlay .nickname-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+
+
+/* 黄色の枠のすぐ下に配置する大きめのスキップボタン */
+.nickname-skip-wrap {
+  position: absolute;
+  top: calc(50% + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(86%, 360px);
+  display: flex;
+  justify-content: center;
+  z-index: 15;
+  box-sizing: border-box;
+}
+
+#skip-score-btn {
+  width: 100%;
+  padding: 13px 24px;
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  background: #3a86ff;
+  border: 2px solid #ffd166;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+#skip-score-btn:hover:not(:disabled) {
+  background: #4895ef;
+}
+
+#skip-score-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#nickname-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid #48cae4;
+  background: #0b132b;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+#nickname-input::placeholder {
+  color: #8d99ae;
+}
+
+#register-score-btn {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #ffd166;
+  color: #0b132b;
+  font-weight: bold;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#register-score-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 /* ==========================================
    フルスクリーン時：画面いっぱいに最大化しつつ、ボタンだけはみ出さず配置
    ========================================== */
@@ -785,9 +882,7 @@ footer::after {   /* 右下 */
 #game-container:-webkit-full-screen #canvas-wrapper {
   width: 100vw;
   height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
   overflow: hidden;
 }
 
