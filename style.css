@@ -97,6 +97,11 @@ header h1{
     background-image: url("images/top-images/main-visual/main-background.jpg");
     background-size: cover;
     margin-top: var(--header-h);
+    position: relative;
+    overflow: hidden;
+    container-type: inline-size;   /* ラベルの文字サイズを幅基準(cqw)にする */
+    --cut-top: 65.7%;              /* 斜めの境界線：上端のx位置 */
+    --cut-bottom: 40%;             /* 斜めの境界線：下端のx位置 */
 }
 .hero-fixed-content{
     width: 100%;
@@ -165,29 +170,104 @@ header h1{
     width: 21%;
     position: absolute;
 }
-.craker-right{
-    max-width: 150px;
-    bottom:10px;
-    right: 10px;
-    transform: scaleX(-1);
-    z-index: 3; 
-}
 .craker-left{
     max-width: 150px;
     bottom:10px;
     left: 10px;
     z-index: 3; 
+    rotate: -20deg;                  /* ★クラッカーの角度。プラス=時計回り、マイナス=反時計回り(例: -20deg) */
+    transform-origin: 50% 90%;     /* 回転の中心(下寄り)。main-visual.js の口の位置計算と同じ値にする */
 }
 
-.holly-right{
-    max-width: 150px;
-    top:10px;
-    right: 10px;
-}
 .holly-left{
     max-width: 150px;
     top:10px;
     left: 10px;
+}
+
+/* --- main-visual：右側(雪の背景)とラベル --- */
+.hero-right{
+    position: absolute;
+    inset: 0;
+    background: #14141c;
+    clip-path: polygon(var(--cut-top) 0, 100% 0, 100% 100%, var(--cut-bottom) 100%);
+    pointer-events: none;
+}
+.hero-right{
+    /* 縦長の元写真から使う範囲の調整（反転後の見た目基準） */
+    --photo-size: 130%;            /* 写真の拡大率(幅に対して)。大きいほどツリーが大きく写る */
+    --photo-x: 100%;               /* 横位置。反転しているので 100% で、反転後の写真の左端が画面左に揃う(ツリーは右へはみ出す) */
+    --photo-y: 33%;                /* 縦位置。大きいほど写真の下(ツリーの根元側)が見える */
+}
+.hero-right-photo{
+    position: absolute;
+    inset: -24px;                  /* blurで縁が透けないように少し大きくする */
+    background: url("images/top-images/main-visual/it-background.jpg")
+                var(--photo-x) var(--photo-y) / var(--photo-size) auto no-repeat;
+    transform: scaleX(-1);         /* 左右反転（ツリーを右側に） */
+    filter: blur(6px) brightness(.85);
+}
+.hero-right::after{              /* 雪が見えやすいように少し暗く */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.05) 60%, rgba(0,0,0,.25));
+}
+.snow-canvas{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;                    /* ::after より手前 */
+}
+
+/* 帯：外側を境界線の形に切り抜く → 内側の帯が境界線ぴったりで切れる */
+.hero-band-clip{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.hero-band-clip-dc{              /* 境界線より左側だけ見せる */
+    clip-path: polygon(0 0, var(--cut-top) 0, var(--cut-bottom) 100%, 0 100%);
+}
+.hero-band-clip-it{              /* 境界線より右側だけ見せる(.hero-right と同じ形) */
+    clip-path: polygon(var(--cut-top) 0, 100% 0, 100% 100%, var(--cut-bottom) 100%);
+}
+.hero-band{                      /* 2本の帯で共通：大きさ・文字サイズをそろえる */
+    --band-w: 42%;                 /* 帯の長さ（境界線をまたぐ長さ。はみ出し部分は切り抜かれる） */
+    --band-fs: min(4.4cqw, 3.4rem);/* 帯の文字サイズ */
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;       /* 文字は「見えている部分」の中央に */
+    white-space: nowrap;
+    width: var(--band-w);
+    height: 2em;                   /* 帯の太さ（文字サイズ基準で2本とも同じ） */
+    font-size: var(--band-fs);
+    line-height: 1;
+    color: #FABE00;
+}
+.hero-band-dc{
+    left: 28%;
+    top: 3.5%;
+    padding-right: 7%;             /* 境界線側に文字が寄らないように */
+    background: #ff5252;
+    border-radius: .2em 0 0 .2em;
+    /* 「合同クリスマス会」(.hero-main-title)と同じ文字設定 */
+    font-family: "Mochiy Pop One", sans-serif;
+    -webkit-text-stroke: 0.3px white;
+    text-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
+}
+.hero-band-it{
+    left: 36%;
+    bottom: 3.5%;
+    padding-left: 8%;              /* 境界線側に文字が寄らないように */
+    background: #0d0d66;
+    border-radius: 0 .2em .2em 0;
+    font-family: "M PLUS Rounded 1c", "Mochiy Pop One", sans-serif;
+    font-weight: 800;
+    letter-spacing: .1em;
 }
 
 /*アニメーション*/
@@ -1001,5 +1081,34 @@ html.game-open body{
     .nav-toggle-bar::before,
     .nav-toggle-bar::after{
         transition: none;
+    }
+}
+
+/* ---- メインビジュアル（右側の雪・ラベル）スマホ調整 ---- */
+@media (max-width: 600px){
+    .hero-band{
+        --band-w: 62%;
+        --band-fs: 6.4cqw;
+    }
+    .hero-band-dc{ left: 6%; }
+    .hero-band-it{ left: 32%; }
+}
+
+
+/* ---- スマホ横向き（画面の高さが低いとき）：ヘッダー込みで1画面に収める ---- */
+@media (max-height: 500px) and (orientation: landscape){
+    :root{
+        --header-h: 56px;          /* ヘッダーを少し低くして、ビジュアルの高さを確保 */
+    }
+    .main-visual{
+        min-height: 0;             /* 縦向き用の最低高さ(480px)を外す → 100svh - ヘッダー で収まる */
+    }
+    .hero-title-content img{       /* リースが高さからはみ出さないよう、高さ基準にする */
+        width: auto;
+        max-width: none;
+        height: 92%;
+    }
+    .hero-band{
+        --band-fs: min(4.4cqw, 6.5svh);   /* 帯が高さを取りすぎないように、高さ基準でも小さくする */
     }
 }
