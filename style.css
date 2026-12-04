@@ -762,71 +762,37 @@ footer::after {   /* 右下 */
   box-sizing: border-box;
 }
 
-/* リザルト画面のニックネーム入力UI（黄色の枠） */
+/* リザルト画面：名前入力＋登録ボタン（黄色の枠） */
 #nickname-overlay {
   position: absolute;
-  top: 50%;
+  top: 48%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(86%, 380px);
-  background: rgba(20, 33, 61, 0.94);
+  width: min(88%, 380px);
+  background: rgba(20, 33, 61, 0.95);
   border: 2px solid #ffd166;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: clamp(8px, 2vw, 12px);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   z-index: 15;
   box-sizing: border-box;
 }
+
 #nickname-overlay label {
   color: #e0fbfc;
-  font-size: 12px;
+  font-size: clamp(11px, 2.6vw, 13px);
   font-weight: bold;
   text-align: center;
+  line-height: 1.3;
 }
 
 #nickname-overlay .nickname-row {
   display: flex;
   gap: 8px;
   align-items: center;
-}
-
-
-
-/* 黄色の枠のすぐ下に配置する大きめのスキップボタン */
-.nickname-skip-wrap {
-  position: absolute;
-  top: calc(50% + 56px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(86%, 360px);
-  display: flex;
-  justify-content: center;
-  z-index: 15;
-  box-sizing: border-box;
-}
-
-#skip-score-btn {
-  width: 100%;
-  padding: 13px 24px;
-  font-size: 17px;
-  font-weight: bold;
-  color: #ffffff;
-  background: #3a86ff;
-  border: 2px solid #ffd166;
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-}
-
-#skip-score-btn:hover:not(:disabled) {
-  background: #4895ef;
-}
-
-#skip-score-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 #nickname-input {
@@ -837,7 +803,7 @@ footer::after {   /* 右下 */
   border: 1px solid #48cae4;
   background: #0b132b;
   color: #ffffff;
-  font-size: 15px;
+  font-size: clamp(13px, 3.2vw, 15px);
 }
 
 #nickname-input::placeholder {
@@ -851,15 +817,65 @@ footer::after {   /* 右下 */
   background: #ffd166;
   color: #0b132b;
   font-weight: bold;
-  font-size: 14px;
+  font-size: clamp(12px, 3vw, 14px);
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+#register-score-btn:hover:not(:disabled) {
+  background: #ffe08a;
+}
+
+#register-score-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 #register-score-btn:disabled {
   opacity: 0.6;
   cursor: default;
 }
+
+/* リザルト画面：黄色い枠の下に縦並びで配置する大きめのスキップボタン */
+.nickname-skip-wrap {
+  position: absolute;
+  top: calc(48% + clamp(46px, 9.5vw, 58px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(88%, 360px);
+  display: flex;
+  justify-content: center;
+  z-index: 15;
+  box-sizing: border-box;
+}
+
+#skip-score-btn {
+  width: 100%;
+  padding: clamp(9px, 2.4vw, 13px) 18px;
+  font-size: clamp(14px, 3.6vw, 17px);
+  font-weight: bold;
+  color: #ffffff;
+  background: #3a86ff;
+  border: 2px solid #ffd166;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+#skip-score-btn:hover:not(:disabled) {
+  background: #4895ef;
+}
+
+#skip-score-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+#skip-score-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* ==========================================
    フルスクリーン時：画面いっぱいに最大化しつつ、ボタンだけはみ出さず配置
    ========================================== */
@@ -946,6 +962,35 @@ html.game-open body{
     #game-canvas{
         width: min(100%, calc((100vh - 64px) * 4 / 3));
         width: min(100%, calc((100dvh - 64px) * 4 / 3));
+    }
+}
+
+@media (max-width: 600px){
+    #nickname-overlay{
+        top: 47%;
+        width: min(86%, 300px);
+        padding: 7px 9px;
+        gap: 4px;
+    }
+    #nickname-overlay label{
+        font-size: 10px;
+    }
+    #nickname-input{
+        padding: 5px 8px;
+        font-size: 13px;
+    }
+    #register-score-btn{
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+    .nickname-skip-wrap{
+        top: calc(47% + 38px);
+        width: min(86%, 280px);
+    }
+    #skip-score-btn{
+        padding: 7px 12px;
+        font-size: 13px;
+        border-radius: 8px;
     }
 }
 
@@ -1205,5 +1250,16 @@ html.game-open body{
     }
     .hero-band{
         --band-fs: min(4.4cqw, 6.5svh);   /* 帯が高さを取りすぎないように、高さ基準でも小さくする */
+    }
+    #nickname-overlay{
+        top: 45%;
+        padding: 6px 10px;
+    }
+    .nickname-skip-wrap{
+        top: calc(45% + 42px);
+    }
+    #skip-score-btn{
+        padding: 7px 14px;
+        font-size: 13px;
     }
 }
