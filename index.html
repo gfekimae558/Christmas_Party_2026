@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Christmas Party 2026</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,7 +94,7 @@
                 <div class="info-card">
                     <h2 class="section-title">日時・場所</h2>
                     <ul class="info-list">
-                        <li>2026年12月25日 10時30分～15時</li>
+                        <li>2026年12月25日 10時 ～ 15時</li>
                         <li>
                             <span class="unit">ディーキャリア岐阜駅前オフィス</span>
                             <span class="unit">ディーキャリアITエキスパート岐阜オフィス</span>
@@ -166,6 +167,17 @@
             </div>
             <div id="canvas-wrapper">
                 <canvas id="game-canvas" width="800" height="600"></canvas>
+                <!-- リザルト用ニックネーム入力欄（通常は非表示） -->
+                <div id="nickname-overlay" class="hidden">
+                    <label for="nickname-input">ランキング表示名（未入力：ゲスト）</label>
+                    <div class="nickname-row">
+                        <input id="nickname-input" type="text" maxlength="12" placeholder="ゲスト" autocomplete="off">
+                        <button id="register-score-btn" type="button">登録する</button>
+                    </div>
+                </div>
+                <div class="nickname-skip-wrap hidden">
+                    <button id="skip-score-btn" type="button">スキップ</button>
+                </div>
             </div>
             <p class="rotate-hint">📱 横向きにすると遊びやすくなります</p> 
         </div>
