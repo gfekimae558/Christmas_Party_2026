@@ -7,8 +7,9 @@
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
     <script src="main-visual.js" defer></script>
+    <script src="snow.js" defer></script>
     <script src="game.js" defer></script>
     <script src="header-menu.js" defer></script>
 </head>
@@ -42,6 +43,20 @@
     <main>
         <section class="main-visual">
             <div class="hero-fixed-content">
+                <!-- 右側：ぼかした背景写真 + 雪(canvas)。斜めにクリップされる -->
+                <div class="hero-right" aria-hidden="true">
+                    <div class="hero-right-photo"></div>
+                    <canvas class="snow-canvas"></canvas>
+                </div>
+                <!-- 事業所ラベル -->
+                <!-- 外側(.hero-band-clip)を境界線の形で切り抜き、内側(.hero-band)の帯が境界線ぴったりで切れる -->
+                <div class="hero-band-clip hero-band-clip-dc">
+                    <p class="hero-band hero-band-dc">DCオフィス</p>
+                </div>
+                <div class="hero-band-clip hero-band-clip-it">
+                    <p class="hero-band hero-band-it">IT Office</p>
+                </div>
+
                 <div class="hero-title-content">
                     <img src="images/top-images/main-visual/christmas-wreath.svg" alt="クリスマスリース">
 
@@ -52,9 +67,7 @@
                     </div>
                 </div>
                 <div class="hero-corners">
-                    <img src="images/top-images/main-visual/クラッカー緑.png" alt="" class="craker-right">
                     <img src="images/top-images/main-visual/クラッカー赤.png" alt="" class="craker-left">
-                    <img src="images/top-images/main-visual/christmas-holly.png" alt="" class="holly-right">
                     <img src="images/top-images/main-visual/christmas-bell.png" alt="" class="holly-left">
                 </div>
             </div>
