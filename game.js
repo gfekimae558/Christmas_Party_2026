@@ -342,8 +342,6 @@ class ScoreStorage {
       registeredName: cleanName,
       entryId: entry.id,
     };
-
-    return localResult;
   }
 }
 
@@ -1605,6 +1603,11 @@ class TitleScene extends Scene {
   enter() {
     this.isHowToOpen = false;
     this.slideIndex = 0;
+    this.app.syncGuideLinkOverlay();
+  }
+
+  exit() {
+    document.getElementById('guide-link-overlay')?.classList.add('hidden');
   }
 
   update(dt) {
@@ -1623,6 +1626,7 @@ class TitleScene extends Scene {
       }
       if (isPointInRect(pos, this.modalCloseBtn)) {
         this.isHowToOpen = false;
+        this.app.syncGuideLinkOverlay();
       }
       return;
     }
@@ -1635,6 +1639,7 @@ class TitleScene extends Scene {
     if (isPointInRect(pos, this.howToButton)) {
       this.slideIndex = 0;
       this.isHowToOpen = true;
+      this.app.syncGuideLinkOverlay();
       return;
     }
 
@@ -2493,8 +2498,39 @@ class GameApp {
     this.uiBoost = 1;
     this.loop = this.loop.bind(this);
     this.syncCanvasResolution = this.syncCanvasResolution.bind(this);
+    this.syncGuideLinkOverlay = this.syncGuideLinkOverlay.bind(this);
     this.bindPointerEvents();
     this.bindResizeEvents();
+  }
+
+  syncGuideLinkOverlay() {
+    const link = document.getElementById('guide-link-overlay');
+    if (!link) return;
+
+    const overlayEl = document.getElementById('game-overlay');
+    const isOverlayOpen = overlayEl ? !overlayEl.classList.contains('hidden') : true;
+    const isTitle = this.currentScene instanceof TitleScene && !this.currentScene.isHowToOpen;
+
+    if (!this.isRunning || !isOverlayOpen || !isTitle) {
+      link.classList.add('hidden');
+      return;
+    }
+
+    const canvasRect = this.canvas.getBoundingClientRect();
+    const wrapper = document.getElementById('canvas-wrapper');
+    const wrapperRect = wrapper?.getBoundingClientRect();
+    if (!canvasRect.width || !canvasRect.height || !wrapperRect) return;
+
+    const scale = canvasRect.width / this.logicalWidth;
+    const centerX = (canvasRect.left - wrapperRect.left) + canvasRect.width * 0.5;
+    const centerY = (canvasRect.top - wrapperRect.top) + 528 * scale;
+
+    link.classList.remove('hidden');
+    link.style.left = `${centerX}px`;
+    link.style.top = `${centerY}px`;
+    link.style.fontSize = `${Math.max(10, 17 * scale)}px`;
+    link.style.padding = `${Math.max(3, 8 * scale)}px ${Math.max(10, 22 * scale)}px`;
+    link.style.borderRadius = `${Math.max(6, 10 * scale)}px`;
   }
 
   syncCanvasResolution() {
@@ -2518,6 +2554,8 @@ class GameApp {
     const scaleX = this.canvas.width / this.logicalWidth;
     const scaleY = this.canvas.height / this.logicalHeight;
     this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+    this.syncGuideLinkOverlay();
   }
 
   bindResizeEvents() {
@@ -2547,6 +2585,7 @@ class GameApp {
     this.currentScene = nextScene;
     this.currentScene?.enter?.();
     this.applyHitboxesToCurrentScene();
+    this.syncGuideLinkOverlay();
   }
 
   start() {
@@ -2566,6 +2605,7 @@ class GameApp {
 
   stop() {
     this.isRunning = false;
+    this.syncGuideLinkOverlay();
   }
 
   resetToTitle() {
@@ -2650,6 +2690,7 @@ gameApp.init();
 openBtn?.addEventListener('click', () => {
   overlay?.classList.remove('hidden');
   gameApp.start();
+  gameApp.syncGuideLinkOverlay();
 });
 
 closeBtn?.addEventListener('click', () => {
@@ -2658,6 +2699,7 @@ closeBtn?.addEventListener('click', () => {
     document.exitFullscreen().catch((err) => console.error(err));
   }
   overlay?.classList.add('hidden');
+  document.getElementById('guide-link-overlay')?.classList.add('hidden');
 });
 
 if (fullscreenBtn && !(document.fullscreenEnabled && gameContainer?.requestFullscreen)) {

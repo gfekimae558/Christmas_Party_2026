@@ -938,6 +938,27 @@ footer::after {   /* 右下 */
   z-index: 20;
   box-sizing: border-box;
 }
+
+/* 位置・サイズ・余白・角丸は game.js の syncGuideLinkOverlay() でCanvas比率に同期 */
+#guide-link-overlay{
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 10px;
+    background: #f4a261;
+    color: #0b132b;
+    font-family: sans-serif;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+    line-height: 1.2;
+    z-index: 14;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+#guide-link-overlay:hover,
+#guide-link-overlay:focus-visible{
+    filter: brightness(1.06);
+}
+
 /* ---- ゲーム：スマホ・小さい画面 ---- */
 html.game-open,
 html.game-open body{
